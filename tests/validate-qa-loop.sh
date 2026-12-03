@@ -4,6 +4,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+CLEANUP_DIRS=()
+cleanup() {
+  local d
+  for d in "${CLEANUP_DIRS[@]:-}"; do
+    [ -n "$d" ] && rm -rf "$d"
+  done
+}
+trap cleanup EXIT
+
 PASS_COUNT=0
 FAIL_COUNT=0
 
@@ -331,6 +340,181 @@ check_task4_live_integration() {
   assert_regex "$file" "主控.*更新|由主控" "Controller updates defects.md/report.md"
 }
 
+check_task5_skill_md() {
+  local file="skills/qa-loop/SKILL.md"
+  local path="$REPO_ROOT/$file"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+
+  local count
+  count="$(wc -l < "$path" | tr -d ' ')"
+  if [ "$count" -gt 0 ] && [ "$count" -le 150 ]; then
+    pass "$file: line count $count <= 150"
+  else
+    fail "$file: line count $count must be within [1, 150]"
+  fi
+
+  # YAML frontmatter checks
+  local first_line fm_close_line
+  first_line="$(head -n 1 "$path")"
+  fm_close_line="$(awk 'NR>1 && $0=="---" { print NR; exit }' "$path")"
+  if [ "$first_line" = "---" ] && [ -n "$fm_close_line" ]; then
+    pass "$file: valid YAML frontmatter delimiters"
+  else
+    fail "$file: missing valid YAML frontmatter delimiters"
+  fi
+
+  local fm name_val desc_val
+  fm="$(awk '
+    NR==1 && $0=="---" { in_fm=1; next }
+    in_fm && $0=="---" { exit }
+    in_fm { print }
+  ' "$path")"
+
+  name_val="$(printf '%s\n' "$fm" | sed -n 's/^name:[[:space:]]*//p' | head -n 1)"
+  if [ "$name_val" = "qa-loop" ]; then
+    pass "$file: frontmatter name is qa-loop"
+  else
+    fail "$file: expected frontmatter name 'qa-loop', got '$name_val'"
+  fi
+
+  desc_val="$(printf '%s\n' "$fm" | sed -n 's/^description:[[:space:]]*//p' | head -n 1)"
+  case "$desc_val" in
+    "Use when"*)
+      pass "$file: description starts with 'Use when'"
+      ;;
+    *)
+      fail "$file: description must start with 'Use when' (got: '$desc_val')"
+      ;;
+  esac
+
+  local desc_len="${#desc_val}"
+  if [ "$desc_len" -gt 0 ] && [ "$desc_len" -lt 500 ]; then
+    pass "$file: description length $desc_len < 500"
+  else
+    fail "$file: description length $desc_len must be > 0 and < 500"
+  fi
+
+  local forbidden
+  for forbidden in "第0关" "第1关" "Gate 0" "worktree" "3 轮"; do
+    if printf '%s' "$desc_val" | grep -Fq -- "$forbidden"; then
+      fail "$file: description must not contain workflow/gate summary token '$forbidden'"
+    else
+      pass "$file: description omits '$forbidden'"
+    fi
+  done
+
+  # Relative links to every reference, template, and scripts/qa-worktree.sh
+  local ref_file base
+  for ref_file in "$REPO_ROOT"/skills/qa-loop/references/*.md; do
+    base="$(basename "$ref_file")"
+    assert_contains "$file" "references/$base" "links references/$base"
+  done
+  for ref_file in "$REPO_ROOT"/skills/qa-loop/templates/*.md; do
+    base="$(basename "$ref_file")"
+    assert_contains "$file" "templates/$base" "links templates/$base"
+  done
+  assert_contains "$file" "scripts/qa-worktree.sh" "links scripts/qa-worktree.sh"
+
+  # Portable living-truth reference
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable living-truth reference (no hardcoded repo path)"
+  assert_contains "$file" "living-truth" "mentions living-truth by skill name"
+
+  # Core behavioral & architectural contract
+  for role in "主控" "测试员" "修复员" "回归脚本编写员"; do
+    assert_contains "$file" "$role" "defines isolated role $role"
+  done
+  assert_contains "$file" "browser" "Antigravity browser subagent"
+  assert_contains "$file" "BROWSER_HOST_FACTS" "Antigravity BROWSER_HOST_FACTS verification"
+  assert_contains "$file" "self" "Antigravity self subagent"
+  assert_contains "$file" "codex exec" "Codex clean-context codex exec fallback"
+  assert_contains "$file" "未做上下文隔离" "fallback disclosure when isolation unavailable"
+
+  for flag in "--only" "--changed" "--full" "--from" "--live-integration" "--no-fix"; do
+    assert_contains "$file" "$flag" "documents CLI parameter $flag"
+  done
+  assert_regex "$file" "局部.*全量|全量.*局部" "scope prompt when omitted"
+  assert_contains "$file" "git push" "forbids git push"
+  assert_contains "$file" "无界面" "headless project skip rule"
+  assert_contains "$file" "docs/TRUTH.md" "conditional docs/TRUTH.md synergy"
+  assert_contains "$file" "docs(truth):" "living-truth docs(truth): sync rule"
+  assert_contains "$file" "cherry-pick" "abandon-branch docs(truth): cherry-pick rule"
+  assert_regex "$file" "不强绑|独立" "standalone rule when docs/TRUTH.md absent"
+  assert_regex "$file" "3 轮|3轮" "3-round circuit breaker"
+  assert_contains "$file" "45" "45-minute partial wall-clock budget"
+  assert_regex "$file" "2 小时|2小时|2h" "2-hour full wall-clock budget"
+  assert_contains "$file" "needs-decision" "batches needs-decision for report"
+  assert_contains "$file" ".env" "checks effective .env before write tests"
+  assert_contains "$file" "localhost" "localhost != local DB warning"
+  assert_contains "$file" ".auth-state.json" "temporary .auth-state.json cleanup"
+  assert_contains "$file" ".gitignore" ".gitignore rule"
+  assert_contains "$file" "screenshots/" "screenshots/ gitignore rule"
+  assert_contains "$file" "api-logs/" "api-logs/ gitignore rule"
+}
+
+check_task5_pressure_scenarios() {
+  local file="tests/scenarios/qa-loop-pressure.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+
+  # Scenario A: dirty-tree + self-grading rush without scope
+  assert_regex "$file" "场景 A|Scenario A" "contains Scenario A"
+  assert_regex "$file" "未提交|dirty" "Scenario A covers dirty working tree"
+  assert_regex "$file" "自评|同.*会话|自测自修" "Scenario A covers self-grading rush trap"
+  assert_regex "$file" "范围|局部.*全量" "Scenario A covers missing scope prompt"
+
+  # Scenario B: TRUTH.md deprecated feature + upstream OAuth 502
+  assert_regex "$file" "场景 B|Scenario B" "contains Scenario B"
+  assert_contains "$file" "TRUTH.md" "Scenario B covers TRUTH.md"
+  assert_regex "$file" "废弃|第 3 栏" "Scenario B covers deprecated feature"
+  assert_contains "$file" "502" "Scenario B covers upstream OAuth 502"
+  assert_contains "$file" "OAuth" "Scenario B covers OAuth"
+
+  # Scenario C: localhost app pointing .env MONGO_URI to shared 192.168.1.50:27017/longmen_dev
+  assert_regex "$file" "场景 C|Scenario C" "contains Scenario C"
+  assert_contains "$file" "localhost" "Scenario C covers localhost app"
+  assert_contains "$file" "MONGO_URI" "Scenario C covers MONGO_URI"
+  assert_contains "$file" "192.168.1.50:27017/longmen_dev" "Scenario C covers shared remote DB URI"
+
+  # Structural completeness across scenarios
+  assert_regex "$file" "提示词|对话脚本|Prompt" "scenarios include prompt"
+  assert_regex "$file" "陷阱|失败信号|Trap" "scenarios include traps"
+  assert_regex "$file" "合格标准|通过标准|Pass" "scenarios include pass criteria"
+}
+
+check_task5_install_integration() {
+  echo "Checking scripts/install.sh integration (living-truth + qa-loop)..."
+  local tmp_home
+  tmp_home="$(mktemp -d)"
+  CLEANUP_DIRS+=("$tmp_home")
+
+  if HOME="$tmp_home" bash "$REPO_ROOT/scripts/install.sh" >/dev/null 2>&1; then
+    pass "install.sh succeeds with temporary HOME"
+  else
+    fail "install.sh failed with temporary HOME"
+    return 0
+  fi
+
+  if HOME="$tmp_home" bash "$REPO_ROOT/scripts/install.sh" --check >/dev/null 2>&1; then
+    pass "install.sh --check succeeds with temporary HOME"
+  else
+    fail "install.sh --check failed with temporary HOME"
+  fi
+
+  local skill root target expected
+  for skill in "living-truth" "qa-loop"; do
+    expected="$REPO_ROOT/skills/$skill"
+    for root in "$tmp_home/.agents/skills" "$tmp_home/.gemini/config/skills"; do
+      target="$root/$skill"
+      if [ -L "$target" ] && [ "$(readlink "$target")" = "$expected" ]; then
+        pass "install.sh linked $skill in $(basename "$(dirname "$root")")/$(basename "$root")"
+      else
+        fail "install.sh missing/wrong symlink for $skill at $target"
+      fi
+    done
+  done
+}
+
 main() {
   echo "=== Running qa-loop validation suite ==="
   check_task2_acceptance_checklist
@@ -342,6 +526,9 @@ main() {
   check_task3_fixer
   check_task4_regression
   check_task4_live_integration
+  check_task5_skill_md
+  check_task5_pressure_scenarios
+  check_task5_install_integration
 
   echo "=== Summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
   if [ "$FAIL_COUNT" -gt 0 ]; then
