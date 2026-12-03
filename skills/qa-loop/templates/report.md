@@ -41,7 +41,7 @@
 | 1 | SUS-001 / DEF-002 | `<file or route>` | `<需要决定的产品行为>` | A: <补齐实现> / B: <确认废弃下线> |
 
 - **真相文档同步提醒（仅当项目存在 `docs/TRUTH.md` 时生效；未接入 `living-truth` 的项目忽略本条，勿强绑）**：
-  - 用户对上述「待用户拍板」项裁决后，按 `skills/living-truth/SKILL.md` 动作 3 更新 `docs/TRUTH.md` 并单独提交 `docs(truth): <一句话决定>`（禁止与业务代码混提）。
+  - 用户对上述「待用户拍板」项裁决后，按 `living-truth Skill` 动作 3 更新 `docs/TRUTH.md` 并单独提交 `docs(truth): <一句话决定>`（禁止与业务代码混提）。
   - 若最终决定**放弃** `qa-loop/<id>` 分支而非合并，删除分支前须按动作 4 先将分支上所有 `docs(truth):` 提交 `cherry-pick` 回主分支。
 
 ## 6. 合并或丢弃隔离分支

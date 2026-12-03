@@ -14,7 +14,7 @@
 - **主控主导台账更新**：第 5 关的全部调度、`defects.md` 登记与 `report.md` 状态更新统一**由主控完成**；任何子代理（测试员或修复员）严禁直接改写 `defects.md` 或 `report.md`。
 - **隔离写路径与脱敏**：联调请求摘要与非登录页截图仅写入 `<RUN_DIR>/api-logs/` 与 `<RUN_DIR>/screenshots/`（已在 `.gitignore` 中忽略，严禁入库）；严禁执行 `git push`。
 - **Browser 事实核验**：在 Antigravity 平台通过 `browser` 子代理验证回调落地页时，主控必须依据宿主系统下发的隐藏消息 `BROWSER_HOST_FACTS` 核对实际 Origin 与截图路径，不得轻信子代理纯文本自述。
-- **Tier `③` 官方沙箱优先**：当第三方提供独立无副作用测试账号或官方沙箱（Tier `③`）时，优先在沙箱中验证请求鉴权、Webhook 验签与字段契约；严禁向真实生产用户发送外发通知或触发真实扣费。
+- **Tier `③` 官方沙箱优先**：当第三方提供独立无副作用测试账号或官方沙箱（Tier `③`）时，优先在沙箱中验证请求鉴权、Webhook 验签与字段契约；严禁向任何接收方发送真实企微、邮件、短信通知或触发真实扣费（外发通知必须走 Tier `①` 本地捕获队列或确认无真实外发的纯沙箱）。
 
 ### 主控联调输入清单
 
@@ -35,15 +35,15 @@
    - **严禁索要、读取、猜测或日志记录用户真实密码**、OTP 动态码、MFA 恢复码或个人私钥。
    - **严禁尝试自动识别、点击、等待绕过或破解 CAPTCHA / 人机验证码**；遇到图形或行为验证码必须交由用户本人手动完成。
 4. **最小权限会话与 `finally` 强制清理**
-   - 仅在用户确认登录完成后导出必需的临时会话至 `.auth-state.json`，并立即强制设置仅当前用户可读写权限 **`0600`**（`chmod 0600 .auth-state.json`）。
-   - **必须在 `try ... finally` 清理块中立即删除 `.auth-state.json`**，确保无论联调通过、报错还是超时中断都不会残留临时凭证，更严禁提交入库。
+   - 仅在用户确认登录完成后导出必需的临时会话至工作树外的 `/tmp/qa-loop-<run_id>.auth-state.json`，并立即强制设置仅当前用户可读写权限 **`0600`**（`chmod 0600 /tmp/qa-loop-<run_id>.auth-state.json`），避免异常中断或 `SIGKILL` 在仓库根目录残留未跟踪凭据。
+   - **必须在 `try ... finally` 清理块中立即删除 `/tmp/qa-loop-<run_id>.auth-state.json`**，确保无论联调通过、报错还是超时中断都不会残留临时凭证，更严禁落盘至工作树或提交入库。
 
 ```text
 # 真人接管交接话术骨架（主控在开头一次性输出后暂停）
 本轮第 5 关共有以下外部依赖需 Tier ④ 真人接管登录，请在浏览器中一次性完成：
 1. <服务 A>：<登录/授权入口>
 2. <服务 B>：<登录/授权入口>
-登录期间代理已暂停且不会截图或读取密码；完成后请回复「已登录」，代理将复用临时 0600 会话并在 finally 中立即删除。
+登录期间代理已暂停且不会截图或读取密码；完成后请回复「已登录」，代理将复用 /tmp/qa-loop-<run_id>.auth-state.json（0600）并在 finally 中立即删除。
 ```
 
 ## 4. 外部故障 vs 内部契约缺陷归因（核心判定）
@@ -61,7 +61,7 @@
 
 当第 5 关确认第三方接口契约已发生长期合理演进，需要把最新真实响应回灌刷新第 1~4 关 Tier `①` 使用的 `HAR` 或 `fixture` 样本时，必须严格遵守以下安全步骤：
 
-1. **先彻底脱敏再保存**：落盘或更新 `HAR` / `fixture` 前，必须删除全部登录认证流程帧，并将 `Authorization`、`Cookie`、`Set-Cookie`、`access_token`、`refresh_token`、API Key、Webhook Secret 及真实手机号/邮箱等 PII 统一替换为 `***` 或确定性占位假值；严禁将 `.auth-state.json` 或任何明文凭据写入样本。
+1. **先彻底脱敏再保存**：落盘或更新 `HAR` / `fixture` 前，必须删除全部登录认证流程帧，并将 `Authorization`、`Cookie`、`Set-Cookie`、`access_token`、`refresh_token`、API Key、Webhook Secret 及真实手机号/邮箱等 PII 统一替换为 `***` 或确定性占位假值；严禁将 `/tmp/qa-loop-<run_id>.auth-state.json` 或任何明文凭据写入样本。
 2. **变更预期须先用户确认**：若新契约导致业务展示或校验预期发生变化，必须先经用户确认后再更新 `<QA_DIR>/acceptance.md`（若项目使用 `living-truth` 则同步记录裁决），不得私自降级验收标准。
 3. **回测 Tier `①` 闭环**：样本刷新完成后，在本地隔离环境重跑受影响的第 1 关黑盒探针与第 4 关回归脚本，确认离线回归与真实外部契约重新对齐。
 
@@ -69,6 +69,6 @@
 
 ```markdown
 - 触发原因: `--live-integration` 或 `git diff` 命中 `src/auth/oauth.ts`
-- Tier ④ 真人接管: 已于开头集中完成（登录零截图；`.auth-state.json` 权限 `0600` 已于 `finally` 删除）
+- Tier ④ 真人接管: 已于开头集中完成（登录零截图；`/tmp/qa-loop-<run_id>.auth-state.json` 权限 `0600` 已于 `finally` 删除）
 - 联调结论: DEF-008 (Gate 5 / 外部故障: 上游 429 限流 -> unresolved，未派发修复员)；DEF-009 (Gate 5 / 内部契约缺陷 -> 已修复 commit `<short SHA>` 并复测通过)
 ```

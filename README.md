@@ -75,6 +75,9 @@ bash scripts/install.sh --check
 # 运行套件安装脚本、worktree 快照脚本与 living-truth 夹具单测
 bash tests/qa-loop-scripts.test.sh
 
+# 运行 qa-loop 文档、模板与角色边界结构校验
+bash tests/validate-qa-loop.sh
+
 # 单独生成 living-truth 压力测试假项目（测完清理 /tmp/living-truth-fixtures）
 bash tests/make-fixture.sh 01 S
 rm -rf /tmp/living-truth-fixtures

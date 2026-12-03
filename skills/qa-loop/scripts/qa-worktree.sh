@@ -88,12 +88,19 @@ EOF
   src_status="$(git --no-optional-locks -C "$repo_abs" status --porcelain --untracked-files=all)"
   if [ -n "$src_status" ]; then
     local rel_path
+    # Pass 1: apply deletions and file-to-directory typechanges before copying new files
     while IFS= read -r -d '' rel_path; do
-      if [ ! -e "$repo_abs/$rel_path" ] && [ ! -L "$repo_abs/$rel_path" ]; then
+      case "$rel_path" in
+        .git|.git/*|*/.git/*|node_modules|node_modules/*|*/node_modules/*|.qa-worktrees|.qa-worktrees/*|*/.qa-worktrees/*)
+          continue
+          ;;
+      esac
+      if [ ! -L "$repo_abs/$rel_path" ] && [ ! -f "$repo_abs/$rel_path" ]; then
         rm -rf "$wt_path/$rel_path"
       fi
-    done < <(git --no-optional-locks -C "$repo_abs" ls-tree -r --name-only -z HEAD)
+    done < <(git --no-optional-locks -C "$repo_abs" diff --no-renames --name-only -z HEAD)
 
+    # Pass 2: mirror only modified/added tracked paths and non-ignored untracked files
     while IFS= read -r -d '' rel_path; do
       case "$rel_path" in
         .git|.git/*|*/.git/*|node_modules|node_modules/*|*/node_modules/*|.qa-worktrees|.qa-worktrees/*|*/.qa-worktrees/*)
@@ -101,11 +108,19 @@ EOF
           ;;
       esac
       if [ -L "$repo_abs/$rel_path" ] || [ -f "$repo_abs/$rel_path" ]; then
-        mkdir -p "$(dirname "$wt_path/$rel_path")"
+        local parent_dir
+        parent_dir="$(dirname "$wt_path/$rel_path")"
+        if { [ -e "$parent_dir" ] || [ -L "$parent_dir" ]; } && [ ! -d "$parent_dir" ]; then
+          rm -rf "$parent_dir"
+        fi
+        mkdir -p "$parent_dir"
         rm -rf "$wt_path/$rel_path"
         cp -Pp "$repo_abs/$rel_path" "$wt_path/$rel_path"
       fi
-    done < <(git --no-optional-locks -C "$repo_abs" ls-files --cached --others --exclude-standard -z)
+    done < <(
+      git --no-optional-locks -C "$repo_abs" diff --no-renames --name-only -z HEAD
+      git --no-optional-locks -C "$repo_abs" ls-files --others --exclude-standard -z
+    )
 
     if [ -n "$(git -C "$wt_path" status --porcelain --untracked-files=all)" ]; then
       git -C "$wt_path" add -A
@@ -115,6 +130,7 @@ EOF
       git -C "$wt_path" \
         -c user.name="${git_name:-qa-loop}" \
         -c user.email="${git_email:-qa-loop@localhost}" \
+        -c commit.gpgsign=false \
         commit -q --no-verify -m "chore(qa-loop): snapshot working tree"
     fi
   fi

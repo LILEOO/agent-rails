@@ -61,7 +61,7 @@ description: Use when the user asks to run qa-loop, wants automated verification
 
 - **先验 `.env` 再写入**：`localhost` 不等于本地库！启动写入测试前必查实际生效的 `.env` 与启动脚本，确认库/缓存/队列指向本地可丢弃实例、外部副作用走 Tier ① 拦截；无法确认隔离则降级为只读检查并告知用户。
 - **零越界**：严禁碰线上生产数据；严禁发真实企微/邮件/短信/支付；严禁 `git push`；严禁索要/读取/记录用户真实密码，登录页零截图，日志凭据脱敏，严禁绕过验证码/风控。
-- **进程与凭据清理**：只关闭本轮 `qa-loop` 自己拉起的进程，绝不杀用户已有服务；临时 `.auth-state.json` 设 `0600` 并在 `finally` 立即删除。
+- **进程与凭据清理**：只关闭本轮 `qa-loop` 自己拉起的进程，绝不杀用户已有服务；临时 `/tmp/qa-loop-<run_id>.auth-state.json` 设 `0600` 并在 `finally` 立即删除（严禁落盘至工作树）。
 - **台账、入库与交接**：严格使用 [templates/defects.md](templates/defects.md) 与 [templates/report.md](templates/report.md)。提交 `acceptance.md`、`report.md`、`defects.md` 与连过 3 次的回归脚本；必须将 `<QA_DIR>/runs/*/screenshots/` 与 `<QA_DIR>/runs/*/api-logs/` 写入 `.gitignore` 严禁入库。结尾在 `report.md` 给出分支名、diff 摘要、合并/丢弃指令（可用 [scripts/qa-worktree.sh](scripts/qa-worktree.sh) `cleanup` 清理）与 5 分钟真人终审指引。
 
 ## 7. 常见借口与反目标红线

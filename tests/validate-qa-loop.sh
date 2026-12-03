@@ -118,10 +118,12 @@ check_task2_acceptance_checklist() {
   assert_contains "$file" "docs/qa/" "fallback QA directory (docs/qa/)"
   assert_contains "$file" "acceptance.md" "output file acceptance.md"
 
-  # TRUTH.md Section 3 & 4 rules + standalone rule
+  # TRUTH.md Section 3 & 4 rules + standalone rule + portable reference
   assert_contains "$file" "⛔ 已废弃 / 明确不做" "TRUTH.md Section 3 exclusion marker"
   assert_contains "$file" "⚠️ 代码与真相不一致" "TRUTH.md Section 4 no-unapproved-cleanup marker"
   assert_regex "$file" "不.*强制|不强绑|独立使用" "standalone usage without forcing living-truth onboarding"
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+  assert_contains "$file" "living-truth Skill" "portable living-truth Skill reference"
 
   # .gitignore rule for screenshots/ and api-logs/
   assert_contains "$file" ".gitignore" ".gitignore rule mentioned"
@@ -172,6 +174,8 @@ check_task2_report_template() {
   assert_regex "$file" "未解决|unresolved|Unresolved" "unresolved items section"
   assert_contains "$file" "待用户拍板" "batched user decisions section"
   assert_contains "$file" "docs/TRUTH.md" "living-truth conditional sync note"
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+  assert_contains "$file" "living-truth Skill" "portable living-truth Skill reference"
   assert_contains "$file" "docs(truth):" "living-truth commit prefix reminder"
   assert_contains "$file" "cherry-pick" "abandon-branch cherry-pick reminder"
   assert_regex "$file" "merge|合并" "merge instructions"
@@ -204,6 +208,7 @@ check_task3_tester_api() {
   assert_regex "$file" "生产配置.*拒绝|生产环境.*拒绝|NODE_ENV=production" "Tier ② production rejection check"
   assert_contains "$file" "defects.md" "defects.md schema alignment"
   assert_contains "$file" "acceptance.md" "acceptance.md reference"
+  assert_regex "$file" "在回执中提供新轮次日志路径，由主控填入.*复测证据.*fixed" "Controller updates retest evidence and fixed status"
 }
 
 check_task3_tester_browser() {
@@ -217,6 +222,10 @@ check_task3_tester_browser() {
   assert_regex "$file" "严禁读取.*源码|不读.*源码" "black-box source-code ban"
   assert_contains "$file" "<RUN_DIR>/screenshots/" "evidence directory <RUN_DIR>/screenshots/"
   assert_regex "$file" "唯一允许写入|只允许写入|仅写入" "write-path restriction"
+  assert_contains "$file" "<RUN_DIR>/defects.md" "forbids editing <RUN_DIR>/defects.md"
+  assert_contains "$file" "report.md" "forbids editing report.md"
+  assert_contains "$file" "严禁尝试绕过图形验证码、短信验证码或风控拦截" "forbids CAPTCHA/SMS/anti-bot bypass"
+  assert_contains "$file" "/tmp/qa-loop-" "uses non-repo /tmp/qa-loop- auth state path"
   assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
 
   assert_regex "$file" "无界面.*跳过|跳过.*无界面" "headless project skip rule"
@@ -227,6 +236,7 @@ check_task3_tester_browser() {
   assert_regex "$file" "4xx.*5xx|4xx/5xx" "network 4xx/5xx capture"
   assert_contains "$file" "BROWSER_HOST_FACTS" "Antigravity BROWSER_HOST_FACTS verification rule"
   assert_contains "$file" "needs-decision" "needs-decision routing"
+  assert_regex "$file" "在回执中附上新截图路径，由主控填入.*复测证据.*fixed" "Controller updates retest evidence and fixed status"
 }
 
 check_task3_tester_visual() {
@@ -255,6 +265,8 @@ check_task3_tester_visual() {
   assert_regex "$file" "反复刷新|乱返回" "monkey action: mid-flow back/refresh"
   assert_contains "$file" "BROWSER_HOST_FACTS" "Antigravity BROWSER_HOST_FACTS verification rule"
   assert_contains "$file" "needs-decision" "needs-decision routing"
+  assert_contains "$file" "Severity: 阻断|严重|一般|建议" "separates Severity enum from Status"
+  assert_regex "$file" "Status: needs-decision.*Severity:" "cleanly separates Status: needs-decision from Severity"
 }
 
 check_task3_fixer() {
@@ -323,7 +335,11 @@ check_task4_live_integration() {
   assert_regex "$file" "攒成一次|合并.*一次|集中.*开头|开头.*一次" "batched once at Stage 5 start"
   assert_regex "$file" "暂停|等待用户" "pause agent during human login"
   assert_regex "$file" "严禁截图|零截图|禁止截图|不截图" "zero screenshots during login"
+  assert_contains "$file" "严禁向任何接收方发送真实企微、邮件、短信通知或触发真实扣费" "forbids real WeCom/email/SMS/payment dispatches regardless of recipient"
+  assert_not_contains "$file" "严禁向真实生产用户" "does not narrow outbound prohibition to production users only"
   assert_contains "$file" "0600" "mode-0600 auth state permission"
+  assert_contains "$file" "/tmp/qa-loop-" "non-repo temp path /tmp/qa-loop-<run_id>.auth-state.json"
+  assert_contains "$file" "chmod 0600 /tmp/qa-loop-" "chmod 0600 on non-repo auth state file"
   assert_contains "$file" ".auth-state.json" "temporary .auth-state.json file"
   assert_contains "$file" "finally" "deleted in finally block"
   assert_regex "$file" "严禁.*密码|绝不.*密码" "never request/read/log user passwords"
@@ -446,10 +462,12 @@ check_task5_skill_md() {
   assert_contains "$file" "needs-decision" "batches needs-decision for report"
   assert_contains "$file" ".env" "checks effective .env before write tests"
   assert_contains "$file" "localhost" "localhost != local DB warning"
+  assert_contains "$file" "/tmp/qa-loop-" "uses non-repo /tmp/qa-loop- auth state path"
   assert_contains "$file" ".auth-state.json" "temporary .auth-state.json cleanup"
   assert_contains "$file" ".gitignore" ".gitignore rule"
   assert_contains "$file" "screenshots/" "screenshots/ gitignore rule"
   assert_contains "$file" "api-logs/" "api-logs/ gitignore rule"
+  assert_contains "README.md" "bash tests/validate-qa-loop.sh" "README documents validate-qa-loop.sh"
 }
 
 check_task5_pressure_scenarios() {

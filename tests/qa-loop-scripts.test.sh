@@ -109,6 +109,72 @@ test_dirty_worktree_snapshot_preserves_source_status() {
   bash "$REPO_ROOT/skills/qa-loop/scripts/qa-worktree.sh" cleanup "$src" "$wt" --delete-branch >/dev/null
 }
 
+test_dirty_worktree_file_to_dir_and_gpgsign_disabled() {
+  [ -x "$REPO_ROOT/skills/qa-loop/scripts/qa-worktree.sh" ] || fail "qa-worktree.sh missing or not executable"
+
+  local box="$TMP_BASE/edge-case"
+  local src="$box/edge-app"
+  init_test_repo "$src"
+  # Force GPG signing in source repo with a nonexistent binary so snapshot commit fails unless gpgsign is disabled
+  git -C "$src" config commit.gpgsign true
+  git -C "$src" config gpg.program /nonexistent/gpg-must-not-run
+
+  printf "file-v1\n" > "$src/foo"
+  printf "staged-file-v1\n" > "$src/foo-staged"
+  mkdir -p "$src/dir-to-file"
+  printf "inside-v1\n" > "$src/dir-to-file/old.txt"
+  printf "rename-v1\n" > "$src/rename-old.txt"
+  git -C "$src" add -A
+  git -C "$src" -c commit.gpgsign=false commit -q -m "chore: initial edge-case commit"
+
+  # 1. Unstaged file -> directory replacement (foo -> foo/sub/bar.txt)
+  rm -f "$src/foo"
+  mkdir -p "$src/foo/sub"
+  printf "nested-bar\n" > "$src/foo/sub/bar.txt"
+
+  # 2. Staged file -> directory replacement (foo-staged -> foo-staged/baz.txt)
+  rm -f "$src/foo-staged"
+  mkdir -p "$src/foo-staged"
+  printf "staged-baz\n" > "$src/foo-staged/baz.txt"
+  git -C "$src" add -A foo-staged
+
+  # 3. Unstaged directory -> file replacement (dir-to-file/old.txt -> dir-to-file)
+  rm -rf "$src/dir-to-file"
+  printf "now-a-file\n" > "$src/dir-to-file"
+
+  # 4. Staged rename (rename-old.txt -> rename-new.txt)
+  git -C "$src" mv rename-old.txt rename-new.txt
+
+  local before_status
+  before_status="$(git -C "$src" status --porcelain)"
+
+  local out wt branch
+  out="$(bash "$REPO_ROOT/skills/qa-loop/scripts/qa-worktree.sh" create "$src" edge-case)"
+  wt="$(printf '%s\n' "$out" | sed -n 's/^WORKTREE_PATH=//p')"
+  branch="$(printf '%s\n' "$out" | sed -n 's/^BRANCH_NAME=//p')"
+
+  [ -n "$wt" ] || fail "WORKTREE_PATH not printed"
+  [ "$branch" = "qa-loop/edge-case" ] || fail "expected BRANCH_NAME=qa-loop/edge-case, got: $branch"
+
+  local after_status
+  after_status="$(git -C "$src" status --porcelain)"
+  [ "$after_status" = "$before_status" ] || fail "source status --porcelain mutated on edge-case"
+
+  [ "$(git -C "$wt" log -1 --pretty=%s)" = "chore(qa-loop): snapshot working tree" ] || fail "missing snapshot commit on edge-case"
+  [ -z "$(git -C "$wt" status --porcelain)" ] || fail "worktree should be clean after edge-case snapshot"
+
+  [ -d "$wt/foo/sub" ] || fail "foo/sub should be a directory in snapshot"
+  [ "$(cat "$wt/foo/sub/bar.txt")" = "nested-bar" ] || fail "foo/sub/bar.txt content mismatch"
+  [ -d "$wt/foo-staged" ] || fail "foo-staged should be a directory in snapshot"
+  [ "$(cat "$wt/foo-staged/baz.txt")" = "staged-baz" ] || fail "foo-staged/baz.txt content mismatch"
+  [ -f "$wt/dir-to-file" ] && [ ! -d "$wt/dir-to-file" ] || fail "dir-to-file should be a regular file in snapshot"
+  [ "$(cat "$wt/dir-to-file")" = "now-a-file" ] || fail "dir-to-file content mismatch"
+  [ ! -e "$wt/rename-old.txt" ] || fail "rename-old.txt should be absent in snapshot"
+  [ "$(cat "$wt/rename-new.txt")" = "rename-v1" ] || fail "rename-new.txt content mismatch"
+
+  bash "$REPO_ROOT/skills/qa-loop/scripts/qa-worktree.sh" cleanup "$src" "$wt" --delete-branch >/dev/null
+}
+
 test_clean_worktree_no_extra_commit_and_cleanup() {
   [ -x "$REPO_ROOT/skills/qa-loop/scripts/qa-worktree.sh" ] || fail "qa-worktree.sh missing or not executable"
 
@@ -185,6 +251,7 @@ test_install_updates_symlinks_and_refuses_real_dir() {
 TESTS=(
   test_living_truth_relocated_and_fixture_works
   test_dirty_worktree_snapshot_preserves_source_status
+  test_dirty_worktree_file_to_dir_and_gpgsign_disabled
   test_clean_worktree_no_extra_commit_and_cleanup
   test_install_updates_symlinks_and_refuses_real_dir
 )
