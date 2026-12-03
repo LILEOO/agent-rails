@@ -142,6 +142,8 @@ EOF
     init_git
     commit_all "chore: initial fixture 02"
     printf "WIP memo - unrelated local edit\n" >> "$DIR/notes.txt"
+    printf "unrelated pre-staged change\n" > "$DIR/staged.txt"
+    git -C "$DIR" add staged.txt
     ;;
 
   03)
