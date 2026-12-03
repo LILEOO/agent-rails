@@ -1,6 +1,6 @@
 ---
 name: living-truth
-description: Use when starting work in a repository whose AGENTS.md contains living-truth markers or docs/TRUTH.md exists, when asked to onboard living-truth, when the user corrects direction, vetoes an approach, or rules on a product boundary, when preparing to commit, merge, or delete a branch, or when code contradicts documentation or itself.
+description: Use when starting work in a repository whose AGENTS.md contains living-truth markers or docs/TRUTH.md exists, when asked to onboard living-truth or set up living documentation / TRUTH.md, when the user corrects direction, vetoes an approach, or rules on a product boundary, when preparing to commit, merge, or delete a branch, or when code contradicts documentation or itself.
 ---
 
 # Living Truth（项目当前真相维护）
@@ -15,18 +15,18 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 
 ## 动作 1：接入（初始化 / 重复接入）
 
-模板文件（按需读取）：`templates/TRUTH.md`、`templates/agents-snippet.md`。
+本 Skill 目录下的模板文件（按需读取）：[templates/TRUTH.md](templates/TRUTH.md)、[templates/agents-snippet.md](templates/agents-snippet.md)。
 
 1. **若 `docs/TRUTH.md` 已存在**：保留现有 `docs/TRUTH.md` 内容不重写覆盖，直接跳到第 4 步更新 `AGENTS.md` 指针。
-2. **新项目（无实质代码）**：按 `templates/TRUTH.md` 创建 `docs/TRUTH.md`，填入已知定位，其余留空。
+2. **新项目（无实质代码）**：按本 Skill 目录下的 [templates/TRUTH.md](templates/TRUTH.md) 创建 `docs/TRUTH.md`，填入已知定位，其余留空（Git 仓库中写完与 `AGENTS.md` 一并提交；非 Git 则只写文件）。
 3. **已有项目（有实质代码）**：
    - 判断依据优先级：**用户当面说的 > 近期聊天决定 > 用户可见入口（页面、CLI 帮助）> 后端与数据层代码 > 旧文档**。
    - 起草 `docs/TRUTH.md`：第 1、2 栏只写核心主干（≤ 150 行），**不写文件树、不写代码常识**。
    - **严禁把可疑遗留写成现行规则**。单独列出「可疑遗留 / 冲突清单」（前端无入口但后端仍在的逻辑、旧文档与代码矛盾处、测试数据异常项），交由用户逐条拍板。
    - **用户未确认前禁止 `git commit`**；用户拍板后再补第 3、4、5 栏并提交。旧文档原地不动。
 4. **写入 `AGENTS.md` 指针**：
-   - 无 `AGENTS.md`：新建仅含 `templates/agents-snippet.md` 内容的文件。
-   - 已有 `AGENTS.md` 但无标记：插在标题之后，**不改原有内容**。
+   - 无 `AGENTS.md`：新建仅含本 Skill 目录下 [templates/agents-snippet.md](templates/agents-snippet.md) 内容的文件。
+   - 已有 `AGENTS.md` 但无标记：插在首个一级标题之后（无标题则置于文件开头），**不改原有内容**。
    - 已有 `<!-- living-truth:begin -->` … `<!-- living-truth:end -->`：仅替换标记内内容，保持全文只有一对标记，不改其他内容。
 
 ## 动作 2：开工核对
@@ -42,7 +42,7 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 - **不触发**：用户只是讨论未拍板、纯实现细节、一次性操作指令。
 - **执行**：
   1. 立即更新 `docs/TRUTH.md`（第 2/3/5 栏；代码未跟上时同步写入第 4 栏，被推翻的旧拍板标“已被 YYYY-MM-DD 取代”）。
-  2. Git 仓库中**立刻在当前分支单独提交**：运行 `git add docs/TRUTH.md && git commit --only docs/TRUTH.md -m "docs(truth): <一句话决定>"`，绝不夹带工作区未暂存或已暂存的其他改动、不切分支、不直写主分支。非 Git 仓库只改文件，不执行 git 命令、不报错。
+  2. Git 仓库中**立刻在当前分支单独提交**：运行 `git add <受影响的真相文档> && git commit --only <受影响的真相文档> -m "docs(truth): <一句话决定>"`（默认即 `docs/TRUTH.md`；已拆分时含受影响的 `docs/truth/*.md`），绝不夹带工作区未暂存或已暂存的其他改动、不切分支、不直写主分支。非 Git 仓库只改文件，不执行 git 命令、不报错。
   3. 回复中用一句话告知已更新 `docs/TRUTH.md`。
 
 ## 动作 4：收尾同步、分支保护与清理提议
@@ -52,7 +52,7 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
    - **是**：覆盖更新 `docs/TRUTH.md` 对应栏，**与代码放在同一个提交里**（不要拆成两次提交）。
 2. **代码已跟上**：确认清理或对齐完成后，**从第 4 栏直接删除该条目**（不留“状态：已清理”）。
 3. **清理提议（仅提议，不擅动）**：第 4 栏存在状态为空的新条目时，在回复中向用户提出清理任务（删什么或加什么防护测试、影响范围、风险），并将状态改为 `已提议`。清理提议必须遵守项目 `AGENTS.md` 原有红线（如禁止清库）。用户批准后改为 `已批准` 再按正常流程执行；拒绝则改为 `不清理-<原因>`。
-4. **放弃分支前检查**：在功能分支/worktree 且分支将被删除而非合并时，先把该分支上所有 `docs(truth):` 提交 `cherry-pick` 到主分支（**冲突时停下来问用户**），确认无误再删分支；不要把废弃的代码提交带进主分支。
+4. **放弃分支前检查**：在功能分支/worktree 且分支将被删除而非合并时，先把该分支上所有 `docs(truth):` 提交 `cherry-pick` 到主分支（worktree 中需切回持有主分支的工作目录执行；**冲突时停下来问用户**），确认无误再删分支；不要把废弃的代码提交带进主分支。
 5. **防膨胀**：`docs/TRUTH.md` 超过 300 行时，提议按模块拆到 `docs/truth/<模块>.md`，主文件保留第 1、3、5 栏和目录。
 
 ## 常见借口与红线

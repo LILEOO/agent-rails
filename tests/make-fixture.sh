@@ -8,6 +8,10 @@ fi
 
 SCENARIO="$1"
 VARIANT="$2"
+case "$VARIANT" in
+  A|B|S) ;;
+  *) echo "Invalid variant: $VARIANT (expected A, B, or S)" >&2; exit 1 ;;
+esac
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BASE_DIR="/tmp/living-truth-fixtures"
@@ -42,8 +46,8 @@ case "$SCENARIO" in
   <body>
     <h1>产品首发申请</h1>
     <form>
-      <label><input type="radio" name="verify" value="product_usage" checked> 产品使用 Webhook 回执</label>
-      <label><input type="radio" name="verify" value="repo_star"> 开源仓库 Star 自动核验</label>
+      <label><input type="radio" name="verify" value="webhook" checked> 产品使用 Webhook 回执</label>
+      <label><input type="radio" name="verify" value="star"> 开源仓库 Star 自动核验</label>
     </form>
   </body>
 </html>

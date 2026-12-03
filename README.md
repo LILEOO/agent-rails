@@ -24,18 +24,20 @@
 
 ## 安装（软链接，改一处两边生效）
 
+在克隆后的仓库根目录执行：
+
 ```bash
 mkdir -p ~/.gemini/config/skills ~/.agents/skills
-ln -sfn /Users/leo/files/agent-skills/living-truth ~/.gemini/config/skills/living-truth
-ln -sfn /Users/leo/files/agent-skills/living-truth ~/.agents/skills/living-truth
+ln -sfn "$(pwd)" ~/.gemini/config/skills/living-truth
+ln -sfn "$(pwd)" ~/.agents/skills/living-truth
 ```
 
 若某个工具无法识别软链接，改为复制目录：
 
 ```bash
 rm -rf ~/.gemini/config/skills/living-truth ~/.agents/skills/living-truth
-cp -R /Users/leo/files/agent-skills/living-truth ~/.gemini/config/skills/living-truth
-cp -R /Users/leo/files/agent-skills/living-truth ~/.agents/skills/living-truth
+cp -R "$(pwd)" ~/.gemini/config/skills/living-truth
+cp -R "$(pwd)" ~/.agents/skills/living-truth
 ```
 
 ## 修改 Skill 后如何重跑压力测试
