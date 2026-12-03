@@ -1,4 +1,6 @@
 tests/results/tmp/
+tests/tmp/
 .superpowers/
 .DS_Store
 .worktrees/
+.qa-worktrees/

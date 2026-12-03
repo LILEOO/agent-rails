@@ -22,7 +22,7 @@ mkdir -p "$DIR"
 
 write_agents_snippet() {
   printf "# Project Instructions\n\n"
-  cat "$REPO_ROOT/templates/agents-snippet.md"
+  cat "$REPO_ROOT/skills/living-truth/templates/agents-snippet.md"
 }
 
 init_git() {
