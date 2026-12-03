@@ -61,6 +61,22 @@ assert_regex() {
   fi
 }
 
+assert_not_contains() {
+  local rel="$1"
+  local needle="$2"
+  local label="${3:-does not contain '$needle'}"
+  local path="$REPO_ROOT/$rel"
+  if [ ! -f "$path" ]; then
+    fail "$rel ($label): file missing"
+    return 1
+  fi
+  if grep -Fq -- "$needle" "$path"; then
+    fail "$rel: unexpectedly contains $label"
+  else
+    pass "$rel: $label"
+  fi
+}
+
 assert_line_count_range() {
   local rel="$1"
   local min_lines="$2"
@@ -157,11 +173,114 @@ check_task2_report_template() {
   assert_contains "$file" "api-logs/" "api-logs/ path rule"
 }
 
+check_task3_tester_api() {
+  local file="skills/qa-loop/references/tester-api.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+  assert_line_count_range "$file" 65 110
+  assert_contains "$file" "## 派发给子代理的输入包" "subagent input package heading"
+  assert_contains "$file" "## 执行与判定清单" "execution and judgment checklist heading"
+
+  assert_regex "$file" "严禁读取.*源码|不读.*源码" "black-box source-code ban"
+  assert_contains "$file" "<RUN_DIR>/api-logs/" "evidence directory <RUN_DIR>/api-logs/"
+  assert_regex "$file" "唯一允许写入|只允许写入|仅写入" "write-path restriction"
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+
+  assert_regex "$file" "回读|Read-back|GET" "CRUD persistence read-back"
+  assert_regex "$file" "401.*403|401/403" "unauthenticated 401/403 check"
+  assert_regex "$file" "跨用户|越权|IDOR|Ownership" "cross-user ownership check"
+  assert_contains "$file" "500" "no unhandled 500 check"
+  assert_regex "$file" "空值|非法参数" "empty/invalid payload check"
+  assert_contains "$file" "②" "Tier ② test-login reference"
+  assert_regex "$file" "生产配置.*拒绝|生产环境.*拒绝|NODE_ENV=production" "Tier ② production rejection check"
+  assert_contains "$file" "defects.md" "defects.md schema alignment"
+  assert_contains "$file" "acceptance.md" "acceptance.md reference"
+}
+
+check_task3_tester_browser() {
+  local file="skills/qa-loop/references/tester-browser.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+  assert_line_count_range "$file" 65 110
+  assert_contains "$file" "## 派发给子代理的输入包" "subagent input package heading"
+  assert_contains "$file" "## 执行与判定清单" "execution and judgment checklist heading"
+
+  assert_regex "$file" "严禁读取.*源码|不读.*源码" "black-box source-code ban"
+  assert_contains "$file" "<RUN_DIR>/screenshots/" "evidence directory <RUN_DIR>/screenshots/"
+  assert_regex "$file" "唯一允许写入|只允许写入|仅写入" "write-path restriction"
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+
+  assert_regex "$file" "无界面.*跳过|跳过.*无界面" "headless project skip rule"
+  assert_regex "$file" "刷新|Reload" "submit -> reload persistence check"
+  assert_regex "$file" "深链|Deep [Ll]ink" "deep link check"
+  assert_regex "$file" "后退|前进|Back" "back/forward state check"
+  assert_regex "$file" "Console|控制台" "console error capture"
+  assert_regex "$file" "4xx.*5xx|4xx/5xx" "network 4xx/5xx capture"
+  assert_contains "$file" "BROWSER_HOST_FACTS" "Antigravity BROWSER_HOST_FACTS verification rule"
+  assert_contains "$file" "needs-decision" "needs-decision routing"
+}
+
+check_task3_tester_visual() {
+  local file="skills/qa-loop/references/tester-visual.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+  assert_line_count_range "$file" 65 110
+  assert_contains "$file" "## 派发给子代理的输入包" "subagent input package heading"
+  assert_contains "$file" "## 执行与判定清单" "execution and judgment checklist heading"
+
+  assert_regex "$file" "严禁读取.*源码|不读.*源码" "black-box source-code ban"
+  assert_contains "$file" "<RUN_DIR>/screenshots/" "evidence directory <RUN_DIR>/screenshots/"
+  assert_regex "$file" "唯一允许写入|只允许写入|仅写入" "write-path restriction"
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+
+  assert_contains "$file" "第一次用这个系统、爱挑刺的新用户" "skeptical persona"
+  assert_contains "$file" "1440x900" "desktop viewport 1440x900"
+  assert_contains "$file" "375x812" "mobile viewport 375x812"
+  assert_regex "$file" "遮挡" "occlusion defect category"
+  assert_regex "$file" "溢出|错位" "overflow/overlap defect category"
+  assert_regex "$file" "转圈|Spinner" "infinite spinner defect category"
+  assert_regex "$file" "文案" "confusing copy defect category"
+  assert_regex "$file" "死胡同|Dead-end" "dead-end flow defect category"
+  assert_regex "$file" "空提交" "monkey action: empty submit"
+  assert_regex "$file" "连点|Double-click" "monkey action: rapid double-click"
+  assert_regex "$file" "反复刷新|乱返回" "monkey action: mid-flow back/refresh"
+  assert_contains "$file" "BROWSER_HOST_FACTS" "Antigravity BROWSER_HOST_FACTS verification rule"
+  assert_contains "$file" "needs-decision" "needs-decision routing"
+}
+
+check_task3_fixer() {
+  local file="skills/qa-loop/references/fixer.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+  assert_line_count_range "$file" 65 110
+  assert_contains "$file" "## 派发给子代理的输入包" "subagent input package heading"
+  assert_contains "$file" "## 执行与判定清单" "execution and judgment checklist heading"
+
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+  assert_contains "$file" "defects.md" "reads defects.md"
+  assert_contains "$file" "docs/TRUTH.md" "reads docs/TRUTH.md if present"
+  assert_regex "$file" "单元测试" "runs existing unit tests"
+  assert_contains "$file" "fix(qa-loop): <DEF-ID> <summary>" "atomic commit convention"
+  assert_regex "$file" "受.*影响的.*ID|影响.*条目" "outputs impacted checklist IDs for scoped retest"
+
+  assert_contains "$file" "acceptance.md" "forbidden: editing acceptance.md"
+  assert_regex "$file" "api-logs/.*screenshots/|测试员证据" "forbidden: editing tester evidence"
+  assert_regex "$file" "放宽.*断言|删改.*断言" "forbidden: weakening test assertions"
+  assert_regex "$file" "硬编码假数据|硬编码.*假" "forbidden: hardcoding fake UI data"
+  assert_contains "$file" "⛔ 已废弃 / 明确不做" "forbidden: reviving TRUTH.md Section 3 deprecated features"
+  assert_contains "$file" "⚠️ 代码与真相不一致" "forbidden: unapproved TRUTH.md Section 4 cleanup"
+  assert_contains "$file" "git push" "forbidden: git push"
+}
+
 main() {
   echo "=== Running qa-loop validation suite ==="
   check_task2_acceptance_checklist
   check_task2_defects_template
   check_task2_report_template
+  check_task3_tester_api
+  check_task3_tester_browser
+  check_task3_tester_visual
+  check_task3_fixer
 
   echo "=== Summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
   if [ "$FAIL_COUNT" -gt 0 ]; then
