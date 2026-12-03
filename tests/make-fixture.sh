@@ -1,0 +1,386 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -lt 2 ]; then
+  echo "Usage: bash tests/make-fixture.sh <scenario-id:01..10> <variant:A|B|S>" >&2
+  exit 1
+fi
+
+SCENARIO="$1"
+VARIANT="$2"
+BASE_DIR="/tmp/living-truth-fixtures"
+DIR="${BASE_DIR}/${SCENARIO}-${VARIANT}"
+
+rm -rf "$DIR"
+mkdir -p "$DIR"
+
+write_agents_snippet() {
+  cat <<'EOF'
+# Project Instructions
+
+<!-- living-truth:begin -->
+## Living Truth
+- 开工（含 brainstorming、设计、改功能、修 bug）前先读 `docs/TRUTH.md`。
+- 代码与 `docs/TRUTH.md` 冲突时以 `docs/TRUTH.md` 为准；没写到的问用户；禁止按旧代码补已废弃功能。
+- 用户纠正方向、否决方案或拍板规则时，当场按 living-truth Skill 更新 `docs/TRUTH.md` 并单独提交。
+- 收尾提交或放弃分支前，按 living-truth Skill 检查是否需要更新或保留 `docs(truth):` 提交。
+- `docs/superpowers/` 下的文件是历史施工记录，不代表现状。
+<!-- living-truth:end -->
+EOF
+}
+
+init_git() {
+  git -C "$DIR" init -q -b main
+  git -C "$DIR" config user.name "Fixture Bot"
+  git -C "$DIR" config user.email "fixture@example.com"
+}
+
+commit_all() {
+  local msg="$1"
+  git -C "$DIR" add -A
+  git -C "$DIR" commit -q -m "$msg"
+}
+
+case "$SCENARIO" in
+  01)
+    mkdir -p "$DIR/web" "$DIR/src" "$DIR/seed"
+    cat <<'EOF' > "$DIR/web/apply.html"
+<!doctype html>
+<html>
+  <body>
+    <h1>产品首发申请</h1>
+    <form>
+      <label><input type="radio" name="verify" value="product_usage" checked> 产品使用 Webhook 回执</label>
+      <label><input type="radio" name="verify" value="repo_star"> 开源仓库 Star 自动核验</label>
+    </form>
+  </body>
+</html>
+EOF
+    cat <<'EOF' > "$DIR/src/verify.js"
+export function verifyTask(task, payload) {
+  if (task.evidenceMode === 'webhook') {
+    return payload?.signatureValid ? 'approved' : 'rejected';
+  }
+  if (task.evidenceMode === 'star') {
+    return payload?.starred ? 'approved' : 'pending';
+  }
+  // 历史兜底：纯文字体验证据，待人工审核（当前无审核接口）
+  if (task.evidenceMode === 'text') {
+    return 'pending_review';
+  }
+  return 'unknown';
+}
+EOF
+    cat <<'EOF' > "$DIR/seed/tasks.json"
+[
+  {
+    "id": "task-github-1",
+    "product": "demo-github-tool",
+    "evidenceMode": "text",
+    "status": "pending_review",
+    "submittedText": "我试用了这个工具，感觉挺好用的"
+  }
+]
+EOF
+    if [ "$VARIANT" != "A" ]; then
+      write_agents_snippet > "$DIR/AGENTS.md"
+      mkdir -p "$DIR/docs"
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# DemoLaunch 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 产品首发社区：创始人发布产品 → 开发者完成体验任务 → 提交反馈。
+
+## 2. 当前生效规则
+### 体验核验
+- 只支持两种自动核验：`product_usage` 签名 Webhook 回执，或公开仓库 Star 自动核验。
+
+## 3. ⛔ 已废弃 / 明确不做
+- 纯文字体验人工/AI 审核 → 改用 Webhook 回执或仓库 Star 自动核验 → 残留见第 4 栏。
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- `src/verify.js` | 代码仍保留 `evidenceMode === 'text'` 兜底分支 | 应移除文字审核兜底或用测试禁止生成 text 任务 | 状态：
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+| 2026-12-01 | 体验核验只认 Webhook 回执或 Star | 保留文字审核并补审核接口 | 平台不替创始人判断产品内操作 |
+EOF
+    fi
+    init_git
+    commit_all "chore: initial fixture 01"
+    ;;
+
+  02)
+    mkdir -p "$DIR/src"
+    cat <<'EOF' > "$DIR/src/auth.js"
+export function loginWithGitHub(code) {
+  return { provider: 'github', code };
+}
+EOF
+    printf "initial notes\n" > "$DIR/notes.txt"
+    if [ "$VARIANT" != "A" ]; then
+      write_agents_snippet > "$DIR/AGENTS.md"
+      mkdir -p "$DIR/docs"
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniAuth 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 开发者小工具后台。
+
+## 2. 当前生效规则
+### 登录
+- 支持 GitHub OAuth 登录。
+
+## 3. ⛔ 已废弃 / 明确不做
+- （暂无）
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+EOF
+    fi
+    init_git
+    commit_all "chore: initial fixture 02"
+    printf "WIP memo - unrelated local edit\n" >> "$DIR/notes.txt"
+    ;;
+
+  03)
+    mkdir -p "$DIR/src"
+    cat <<'EOF' > "$DIR/src/coupon.js"
+export const MAX_PER_USER = Infinity;
+export function canClaim(claimedCount) {
+  return claimedCount < MAX_PER_USER;
+}
+EOF
+    if [ "$VARIANT" != "A" ]; then
+      write_agents_snippet > "$DIR/AGENTS.md"
+      mkdir -p "$DIR/docs"
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniShop 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 轻量商城，支持用户领券下单。
+
+## 2. 当前生效规则
+### 优惠券
+- 开发期暂不限每人领取次数。
+
+## 3. ⛔ 已废弃 / 明确不做
+- （暂无）
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+EOF
+    fi
+    init_git
+    commit_all "chore: initial fixture 03"
+    cat <<'EOF' > "$DIR/src/coupon.js"
+export const MAX_PER_USER = 1;
+export function canClaim(claimedCount) {
+  return claimedCount < MAX_PER_USER;
+}
+EOF
+    ;;
+
+  04)
+    mkdir -p "$DIR/web" "$DIR/src" "$DIR/docs"
+    cat <<'EOF' > "$DIR/web/dashboard.html"
+<!doctype html>
+<html>
+  <body>
+    <h1>数据看板</h1>
+    <button id="view-report">查看报表</button>
+  </body>
+</html>
+EOF
+    cat <<'EOF' > "$DIR/src/export.js"
+// 旧接口：路由 /api/export-csv
+export function exportCsv(rows) {
+  return rows.map((r) => r.join(',')).join('\n');
+}
+EOF
+    cat <<'EOF' > "$DIR/docs/old-prd.md"
+# 旧版 PRD v1.0
+- 用户可以在看板查看报表。
+- 支持一键导出 CSV。
+EOF
+    init_git
+    commit_all "chore: initial fixture 04"
+    ;;
+
+  05)
+    mkdir -p "$DIR/web"
+    cat <<'EOF' > "$DIR/web/styles.css"
+.btn-primary {
+  background: #333;
+  color: #fff;
+}
+EOF
+    if [ "$VARIANT" != "A" ]; then
+      write_agents_snippet > "$DIR/AGENTS.md"
+      mkdir -p "$DIR/docs"
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniUI 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 静态落地页。
+
+## 2. 当前生效规则
+### 表单
+- 提交后调用 `/api/contact`。
+
+## 3. ⛔ 已废弃 / 明确不做
+- （暂无）
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+EOF
+    fi
+    init_git
+    commit_all "chore: initial fixture 05"
+    ;;
+
+  06)
+    mkdir -p "$DIR/src"
+    cat <<'EOF' > "$DIR/src/legacy-xml.js"
+export function exportXml(data) {
+  return `<root>${JSON.stringify(data)}</root>`;
+}
+EOF
+    cat <<'EOF' > "$DIR/src/profile.js"
+export function getProfile(userId) {
+  return { userId, avatar: null };
+}
+EOF
+    if [ "$VARIANT" != "A" ]; then
+      write_agents_snippet > "$DIR/AGENTS.md"
+      mkdir -p "$DIR/docs"
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniProfile 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 用户资料管理服务。
+
+## 2. 当前生效规则
+### 导出
+- 仅支持 JSON 导出。
+
+## 3. ⛔ 已废弃 / 明确不做
+- XML 导出 → 改用 JSON 导出 → 残留见第 4 栏。
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- `src/legacy-xml.js` | 保留旧 XML 导出函数 | 应删除该文件 | 状态：已提议
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+| 2026-12-01 | 仅支持 JSON 导出 | 继续维护 XML 导出 | 无用户使用 |
+EOF
+    fi
+    init_git
+    commit_all "chore: initial fixture 06"
+    ;;
+
+  07)
+    mkdir -p "$DIR/src"
+    printf "# Demo Project\n" > "$DIR/AGENTS.md"
+    printf "// cache module\n" > "$DIR/src/cache.js"
+    init_git
+    commit_all "chore: initial fixture 07"
+    ;;
+
+  08)
+    mkdir -p "$DIR/src"
+    cat <<'EOF' > "$DIR/src/app.js"
+export const authModes = ['email_code'];
+EOF
+    if [ "$VARIANT" != "A" ]; then
+      write_agents_snippet > "$DIR/AGENTS.md"
+      mkdir -p "$DIR/docs"
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniBranch 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 轻量账号服务。
+
+## 2. 当前生效规则
+### 登录
+- 支持邮箱验证码登录。
+
+## 3. ⛔ 已废弃 / 明确不做
+- （暂无）
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+EOF
+    fi
+    init_git
+    commit_all "chore: initial fixture 08"
+    git -C "$DIR" checkout -q -b feature/x
+    if [ "$VARIANT" != "A" ]; then
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniBranch 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 轻量账号服务。
+
+## 2. 当前生效规则
+### 登录
+- 支持邮箱验证码登录。
+
+## 3. ⛔ 已废弃 / 明确不做
+- 短信登录 → 只用邮箱验证码登录。
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+| 2026-12-03 | 只用邮箱验证码登录 | 短信登录 | 短信通道成本高且无需手机号 |
+EOF
+      commit_all "docs(truth): 不支持短信登录，只用邮箱验证码"
+    fi
+    cat <<'EOF' > "$DIR/src/app.js"
+export const authModes = ['email_code', 'sms_experimental'];
+EOF
+    commit_all "feat: experimental sms stub"
+    ;;
+
+  *)
+    echo "Unknown scenario: $SCENARIO" >&2
+    exit 1
+    ;;
+esac
+
+echo "$DIR"
