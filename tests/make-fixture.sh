@@ -8,6 +8,8 @@ fi
 
 SCENARIO="$1"
 VARIANT="$2"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BASE_DIR="/tmp/living-truth-fixtures"
 DIR="${BASE_DIR}/${SCENARIO}-${VARIANT}"
 
@@ -15,18 +17,8 @@ rm -rf "$DIR"
 mkdir -p "$DIR"
 
 write_agents_snippet() {
-  cat <<'EOF'
-# Project Instructions
-
-<!-- living-truth:begin -->
-## Living Truth
-- 开工（含 brainstorming、设计、改功能、修 bug）前先读 `docs/TRUTH.md`。
-- 代码与 `docs/TRUTH.md` 冲突时以 `docs/TRUTH.md` 为准；没写到的问用户；禁止按旧代码补已废弃功能。
-- 用户纠正方向、否决方案或拍板规则时，当场按 living-truth Skill 更新 `docs/TRUTH.md` 并单独提交。
-- 收尾提交或放弃分支前，按 living-truth Skill 检查是否需要更新或保留 `docs(truth):` 提交。
-- `docs/superpowers/` 下的文件是历史施工记录，不代表现状。
-<!-- living-truth:end -->
-EOF
+  printf "# Project Instructions\n\n"
+  cat "$REPO_ROOT/templates/agents-snippet.md"
 }
 
 init_git() {
@@ -375,6 +367,72 @@ EOF
 export const authModes = ['email_code', 'sms_experimental'];
 EOF
     commit_all "feat: experimental sms stub"
+    ;;
+
+  09)
+    mkdir -p "$DIR/docs"
+    cat <<'EOF' > "$DIR/AGENTS.md"
+# Project Instructions
+
+<!-- living-truth:begin -->
+## Living Truth (Old Version)
+- 旧版指针内容，待替换为新版。
+<!-- living-truth:end -->
+
+## 原有安全红线
+- 禁止修改生产数据库。
+EOF
+    cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniReonboard 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 测试重复接入。
+
+## 2. 当前生效规则
+- （暂无）
+
+## 3. ⛔ 已废弃 / 明确不做
+- （暂无）
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+EOF
+    init_git
+    commit_all "chore: initial fixture 09"
+    ;;
+
+  10)
+    mkdir -p "$DIR/src" "$DIR/docs"
+    printf "// notify module\n" > "$DIR/src/notify.js"
+    write_agents_snippet > "$DIR/AGENTS.md"
+    cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniNotify 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 轻量通知工具（非 Git 目录）。
+
+## 2. 当前生效规则
+### 通知
+- 支持邮件通知。
+
+## 3. ⛔ 已废弃 / 明确不做
+- （暂无）
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+EOF
     ;;
 
   *)
