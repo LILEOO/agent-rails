@@ -272,6 +272,65 @@ check_task3_fixer() {
   assert_contains "$file" "git push" "forbidden: git push"
 }
 
+check_task4_regression() {
+  local file="skills/qa-loop/references/regression.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+  assert_line_count_range "$file" 70 110
+  assert_contains "$file" "## 派发给子代理的输入包" "subagent input package heading"
+  assert_contains "$file" "## 执行与判定清单" "execution and judgment checklist heading"
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+
+  assert_contains "$file" "Regression Writer" "Regression Writer role"
+  assert_contains "$file" "acceptance.md" "consumes acceptance.md"
+  assert_regex "$file" "主流程\?.*是|主流程" "targets main-flow entries"
+  assert_regex "$file" "严禁修改业务源码|严禁改动业务源码|禁止修改业务源码" "zero edits to business source"
+  assert_regex "$file" "E2E|API.*测试目录|fixtures|helpers" "allowed write paths: E2E/API test dir and fixtures/helpers"
+  assert_contains "$file" "qa-loop-" "spec file naming qa-loop-<slug>.spec.ts"
+  assert_contains "$file" ".spec.ts" "Playwright spec extension"
+  assert_regex "$file" "无界面.*接口回归|接口回归脚本" "headless project API regression fallback"
+  assert_contains "$file" "①" "Tier ① hermetic execution"
+  assert_contains "$file" "②" "Tier ② hermetic execution"
+  assert_regex "$file" "连续.*3 次|3 次隔离|3/3" "mandatory 3 consecutive isolated runs rule"
+  assert_contains "$file" "test(qa-loop): add regression spec for <flow>" "commit convention for 3/3 pass"
+  assert_regex "$file" "删除.*回滚|回滚.*删除|删除或回滚|revert" "revert-on-flake rule when < 3/3 pass"
+  assert_contains "$file" "unresolved" "marks unresolved in report.md on flake"
+  assert_contains "$file" "report.md" "updates report.md via Controller"
+  assert_regex "$file" "严禁.*修复员|不得.*修复员|禁止.*修复员" "never dispatch Fixer on regression flake"
+  assert_regex "$file" "主控.*更新|由主控" "Controller updates report.md/defects.md"
+}
+
+check_task4_live_integration() {
+  local file="skills/qa-loop/references/live-integration.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+  assert_line_count_range "$file" 70 110
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable reference (no hardcoded skills/living-truth/SKILL.md)"
+
+  assert_contains "$file" "--live-integration" "on-demand flag --live-integration"
+  assert_regex "$file" "OAuth.*Webhook|OAuth/外部客户端/Webhook|webhook" "git diff trigger for OAuth/external client/webhook-signature"
+  assert_contains "$file" "④" "Tier ④ human takeover"
+  assert_contains "$file" "真人接管" "batched ④ 真人接管 handoff"
+  assert_regex "$file" "攒成一次|合并.*一次|集中.*开头|开头.*一次" "batched once at Stage 5 start"
+  assert_regex "$file" "暂停|等待用户" "pause agent during human login"
+  assert_regex "$file" "严禁截图|零截图|禁止截图|不截图" "zero screenshots during login"
+  assert_contains "$file" "0600" "mode-0600 auth state permission"
+  assert_contains "$file" ".auth-state.json" "temporary .auth-state.json file"
+  assert_contains "$file" "finally" "deleted in finally block"
+  assert_regex "$file" "严禁.*密码|绝不.*密码" "never request/read/log user passwords"
+  assert_regex "$file" "CAPTCHA|验证码.*绕过|绕过.*验证码" "never solve/bypass CAPTCHAs"
+  assert_contains "$file" "429" "external fault 429"
+  assert_contains "$file" "5xx" "external fault 5xx"
+  assert_regex "$file" "超时|timeout" "external fault timeout"
+  assert_regex "$file" "上游.*漂移|契约漂移|schema drift" "external fault upstream schema drift"
+  assert_regex "$file" "外部故障.*严禁.*修复员|严禁派发修复员|NEVER" "external fault: report only, never dispatch Fixer"
+  assert_regex "$file" "内部契约|Internal contract" "internal contract bug attribution"
+  assert_regex "$file" "Gate.*5|Gate: 5" "defects logged as Gate 5"
+  assert_regex "$file" "HAR|fixture" "HAR/fixture refresh guidance"
+  assert_regex "$file" "脱敏|\*\*\*" "sanitize credentials in HAR/fixtures"
+  assert_regex "$file" "主控.*更新|由主控" "Controller updates defects.md/report.md"
+}
+
 main() {
   echo "=== Running qa-loop validation suite ==="
   check_task2_acceptance_checklist
@@ -281,6 +340,8 @@ main() {
   check_task3_tester_browser
   check_task3_tester_visual
   check_task3_fixer
+  check_task4_regression
+  check_task4_live_integration
 
   echo "=== Summary: $PASS_COUNT passed, $FAIL_COUNT failed ==="
   if [ "$FAIL_COUNT" -gt 0 ]; then
