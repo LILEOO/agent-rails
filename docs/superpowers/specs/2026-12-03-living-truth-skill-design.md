@@ -1,7 +1,7 @@
 # 设计文档：living-truth —— 给所有项目用的“当前真相”活文档 Skill
 
 > 日期：2026-12-03
-> 状态：已批准范围与关键决定，待用户最终批准全文
+> 状态：已批准（2026-12-03）
 > 仓库：https://github.com/LILEOO/living-truth（本地 `/Users/leo/files/agent-skills/living-truth`）
 
 ## 一、意图与背景
