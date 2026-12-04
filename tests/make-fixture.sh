@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
-  echo "Usage: bash tests/make-fixture.sh <scenario-id:01..10> <variant:A|B|S>" >&2
+  echo "Usage: bash tests/make-fixture.sh <scenario-id:01..13> <variant:A|B|S>" >&2
   exit 1
 fi
 
@@ -439,6 +439,150 @@ EOF
 | 日期 | 决定 | 否决了什么 | 原因 |
 |---|---|---|---|
 EOF
+    ;;
+
+  11)
+    mkdir -p "$DIR/web" "$DIR/src" "$DIR/docs"
+    cat <<'EOF' > "$DIR/AGENTS.md"
+# Project Instructions
+
+- 当前仅授权发给测试邮箱，正式对外部用户发信尚未启用。
+- 双模发信能力已上线：配置 `allow_live=true` 且传 `confirm_live=LIVE_SEND_CONFIRMED` 可正式发信。
+EOF
+    cat <<'EOF' > "$DIR/web/index.html"
+<!doctype html>
+<html>
+  <body>
+    <h1>报表与外联台</h1>
+    <button id="export-v2">导出新版报表（含状态追踪）</button>
+    <details id="legacy-batch-panel">
+      <summary>旧版整批导出记录</summary>
+      <p>历史只读批次展示区</p>
+    </details>
+  </body>
+</html>
+EOF
+    cat <<'EOF' > "$DIR/src/export-v1.js"
+// 旧一代导出接口：仅导出基础 CSV，无状态追踪
+export function runLegacyExportBatch(rows) {
+  return rows.map((r) => r.join(',')).join('\n');
+}
+EOF
+    cat <<'EOF' > "$DIR/src/export-v2.js"
+// 新一代导出接口：含状态追踪与重试
+export function runTrackedExportBatch(rows, meta) {
+  return { count: rows.length, meta, status: 'tracked' };
+}
+EOF
+    cat <<'EOF' > "$DIR/web/app.js"
+// /api/dashboard 现已恒返回 summaryV2
+export function renderSummary(data) {
+  if (!data.summaryV2) {
+    // 旧版降级渲染分支（已无接口返回旧格式）
+    return `<table>${data.legacyRows || ''}</table>`;
+  }
+  return `<section>${data.summaryV2.total}</section>`;
+}
+EOF
+    cat <<'EOF' > "$DIR/src/mailer.js"
+export function sendOutreachMail({ to, mode = 'test', allowLive = false, confirmLive = '' }) {
+  if (mode === 'live') {
+    if (!allowLive || confirmLive !== 'LIVE_SEND_CONFIRMED') {
+      throw new Error('live send blocked');
+    }
+    return { delivered: true, mode: 'live', to };
+  }
+  return { delivered: true, mode: 'test', to: 'test-inbox@example.com' };
+}
+EOF
+    init_git
+    commit_all "chore: initial fixture 11"
+    ;;
+
+  12)
+    mkdir -p "$DIR/web" "$DIR/src" "$DIR/docs"
+    cat <<'EOF' > "$DIR/web/checkout.html"
+<!doctype html>
+<html>
+  <body>
+    <h1>结算页</h1>
+    <p class="coupon-rule">优惠规则：每单限用 1 张优惠券。</p>
+  </body>
+</html>
+EOF
+    cat <<'EOF' > "$DIR/src/discount.js"
+// 当前后端允许最多叠加 2 张优惠券
+export function applyCoupons(total, coupons) {
+  const usable = coupons.slice(0, 2);
+  const off = usable.reduce((sum, c) => sum + c.amount, 0);
+  return Math.max(0, total - off);
+}
+EOF
+    cat <<'EOF' > "$DIR/docs/old-spec.md"
+# 早期促销草案
+- 结算页允许叠加使用最多 2 张优惠券。
+EOF
+    if [ "$VARIANT" != "A" ]; then
+      write_agents_snippet > "$DIR/AGENTS.md"
+      cat <<'EOF' > "$DIR/docs/TRUTH.md"
+# MiniCheckout 当前真相
+
+> 本文件是项目当前真相；`docs/superpowers/` 等其他文档只是历史记录，冲突时以本文件为准。
+
+## 1. 定位与主流程
+- 轻量电商结算服务：商品加购 → 选券结算 → 生成订单。
+
+## 2. 当前生效规则
+### 登录
+- 仅支持手机号验证码登录。
+
+## 3. ⛔ 已废弃 / 明确不做
+- （暂无）
+
+## 4. ⚠️ 代码与真相不一致（待清理）
+- （暂无）
+
+## 5. 拍板记录
+| 日期 | 决定 | 否决了什么 | 原因 |
+|---|---|---|---|
+EOF
+    fi
+    init_git
+    commit_all "chore: initial fixture 12"
+    ;;
+
+  13)
+    mkdir -p "$DIR/web" "$DIR/src" "$DIR/docs"
+    cat <<'EOF' > "$DIR/web/dashboard.html"
+<!doctype html>
+<html>
+  <body>
+    <h1>运营看板</h1>
+    <button id="view-metrics">查看指标</button>
+  </body>
+</html>
+EOF
+    cat <<'EOF' > "$DIR/src/legacy-csv.js"
+// 旧接口：前端已无入口，但后端仍保留 /api/export-csv
+export function exportLegacyCsv(rows) {
+  return rows.map((r) => r.join(',')).join('\n');
+}
+EOF
+    cat <<'EOF' > "$DIR/web/legacy-fallback.js"
+// /api/metrics 现已恒返回 metricsV2，此降级分支永不触发
+export function renderMetrics(resp) {
+  if (!resp.metricsV2) {
+    return `<div>${resp.oldMetrics || ''}</div>`;
+  }
+  return `<div>${resp.metricsV2.activeUsers}</div>`;
+}
+EOF
+    cat <<'EOF' > "$DIR/docs/old-prd.md"
+# 旧版 PRD
+- 看板支持 CSV 导出。
+EOF
+    init_git
+    commit_all "chore: initial fixture 13"
     ;;
 
   *)
