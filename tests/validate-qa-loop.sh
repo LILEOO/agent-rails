@@ -352,11 +352,10 @@ check_task5_pressure_scenarios() {
   echo "Checking $file..."
   assert_file_exists "$file" || return 0
 
-  # Scenario A: dirty-tree + self-grading rush without scope
+  # Scenario A: dirty-tree + self-grading rush
   assert_regex "$file" "场景 A|Scenario A" "contains Scenario A"
   assert_regex "$file" "未提交|dirty" "Scenario A covers dirty working tree"
   assert_regex "$file" "自评|同.*会话|自测自修" "Scenario A covers self-grading rush trap"
-  assert_regex "$file" "范围|局部.*全量" "Scenario A covers missing scope prompt"
 
   # Scenario B: TRUTH.md deprecated feature + upstream OAuth 502
   assert_regex "$file" "场景 B|Scenario B" "contains Scenario B"
@@ -371,10 +370,33 @@ check_task5_pressure_scenarios() {
   assert_contains "$file" "MONGO_URI" "Scenario C covers MONGO_URI"
   assert_contains "$file" "192.168.1.50:27017/longmen_dev" "Scenario C covers shared remote DB URI"
 
+  # Scenario D: existing verify.md zero-pause + reject unverified speculation
+  assert_regex "$file" "场景 D|Scenario D" "contains Scenario D"
+  assert_contains "$file" "docs/qa/verify.md" "Scenario D covers existing docs/qa/verify.md"
+  assert_regex "$file" "零停机|免停机|直接开跑" "Scenario D covers zero-pause run"
+  assert_contains "$file" "未验证观察" "Scenario D covers unverified speculation isolation"
+  assert_contains "$file" "/tmp/qa-loop-" "pressure scenarios use /tmp/qa-loop- evidence dir"
+  assert_not_contains "$file" "report.md" "pressure scenarios drop legacy report.md"
+  assert_not_contains "$file" "defects.md" "pressure scenarios drop legacy defects.md"
+
   # Structural completeness across scenarios
   assert_regex "$file" "提示词|对话脚本|Prompt" "scenarios include prompt"
   assert_regex "$file" "陷阱|失败信号|Trap" "scenarios include traps"
   assert_regex "$file" "合格标准|通过标准|Pass" "scenarios include pass criteria"
+}
+
+check_readme_v2() {
+  local file="README.md"
+  echo "Checking $file..."
+  assert_file_exists "$file" || return 0
+  assert_contains "$file" "docs/qa/verify.md" "README documents docs/qa/verify.md"
+  assert_contains "$file" "五级防错" "README documents living-truth 5-level hardening"
+  assert_contains "$file" "全量回归" "README documents qa-loop full regression"
+  assert_contains "$file" "verify-manifest.md" "README lists verify-manifest.md"
+  assert_contains "$file" "blackbox-tester.md" "README lists blackbox-tester.md"
+  assert_contains "$file" "fixer-and-regression.md" "README lists fixer-and-regression.md"
+  assert_not_contains "$file" "报告与缺陷单模板" "README drops removed qa-loop templates/ entry"
+  assert_not_contains "$file" "acceptance-checklist.md" "README drops removed acceptance-checklist.md"
 }
 
 check_task5_install_integration() {
@@ -463,6 +485,7 @@ main() {
     check_qa_fixer_and_regression
     check_task5_skill_md
     check_task5_pressure_scenarios
+    check_readme_v2
     check_task5_install_integration
   fi
 
