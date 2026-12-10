@@ -41,7 +41,7 @@ description: Use when the user asks to run qa-loop, 全量回归测试, 回归�
 
 - **先验 `.env` 再写入**：`localhost` 不等于本地库！写测试前必核查实际生效 `.env` 与启动脚本确认连本地可丢弃库、外发走 Tier ① 捕获；禁碰线上数据、禁发真实企微/邮件/短信/支付、禁索要/记录密码、登录页零截图、禁绕过验证码、只关本轮自启进程。
 - **临时证据与凭据清理**：截图、脱敏日志均存 `/tmp/qa-loop-<run_id>/`（不入项目仓库、不改目标 `.gitignore`）；临时 `/tmp/qa-loop-<run_id>/auth-state.json` 设 `0600` 并在 `finally` 立即删除。
-- **对话级交付摘要**（不再提交过程台账入库）：结尾直接输出——① 分支名与 diff 摘要；② 各修复 `fix(qa-loop):` SHA、最小回归测试与复测证据路径（`/tmp/qa-loop-<run_id>/...`）；③ `unresolved` 与攒批 `needs-decision` 决策卡片；④ 若本轮命中同类重复缺陷（≥2 次），提示走 `living-truth` 动作 3B 五级防错硬化；⑤ 合并 / `cherry-pick`（含 `docs(qa-loop):` 与 `docs(truth):`）/ `qa-worktree.sh cleanup` 丢弃指令。
+- **对话级交付摘要**（不再提交过程台账入库）：结尾直接输出——① 分支名与 diff 摘要；② 各修复 `fix(qa-loop):` SHA、最小回归测试与复测证据路径（`/tmp/qa-loop-<run_id>/...`）；③ `unresolved`、未验证观察与攒批 `needs-decision` 决策卡片；④ 若本轮命中同类重复缺陷（≥2 次），提示走 `living-truth` 动作 3B 五级防错硬化；⑤ 合并（脏工作树快照分支改用 `cherry-pick`，避免合入 snapshot）/ 弃分支前先 `cherry-pick` `docs(qa-loop):` 与 `docs(truth):` 回主分支，再执行 `qa-worktree.sh cleanup` 丢弃。
 
 ## 6. 常见借口与反目标红线
 
