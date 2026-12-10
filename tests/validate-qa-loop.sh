@@ -303,7 +303,7 @@ check_task5_skill_md() {
     assert_contains "$file" "references/$base" "links references/$base"
   done
   assert_contains "$file" "scripts/qa-worktree.sh" "links scripts/qa-worktree.sh"
-  for legacy in "templates/defects.md" "templates/report.md" "defects.md" "report.md" "第 1 关" "第 2 关" "第 3 关" "第 5 关" "回归脚本编写员"; do
+  for legacy in "templates/defects.md" "templates/report.md" "defects.md" "report.md" "第 0 关" "第 1 关" "第 2 关" "第 3 关" "第 4 关" "第 5 关" "回归脚本编写员"; do
     assert_not_contains "$file" "$legacy" "omits legacy token $legacy"
   done
 

@@ -9,7 +9,7 @@ description: Use when the user asks to run qa-loop, 全量回归测试, 回归�
 
 ## 1. 范围自动推断、参数与隔离工作树
 
-- **范围自动推断（默认零停机）**：用户提到“全量回归/全量测试/全量验收”或传 `--full` → 全量模式；提到“刚改的/本次改动”或传 `--changed` / `--only <模块>` → 局部模式（`git diff` 波及模块 + 全部主流程）。还支持 `--live-integration`（开启按需真实联调）与 `--no-fix`（只测不修）。仅当意图完全模糊且无近期改动聚焦点时，用一句话问局部还是全量。
+- **范围自动推断（默认零停机）**：用户提到“全量回归/全量测试/全量验收”或传 `--full` → 全量模式；提到“刚改的/本次改动”或传 `--changed` / `--only <模块>` → 局部模式（`git diff` 波及模块 + 全部主流程）。还支持 `--live-integration`（开启按需真实联调）与 `--no-fix`（只测不修：跳过修复员，阶段 2 仅跳过阶段 1 失败阻塞页并输出诊断摘要）。仅当意图完全模糊且无近期改动聚焦点时，用一句话问局部还是全量。
 - **隔离工作树**：运行前调用 [scripts/qa-worktree.sh](scripts/qa-worktree.sh) `create <repo_dir> [run_id]` 创建独立 worktree 与分支 `qa-loop/<YYYYMMDD-HHMM>`（自动快照未提交改动 `chore(qa-loop): snapshot working tree`）；原工作目录全程不动，**严禁 `git push`**。
 - **验证清单复用**：按 [references/verify-manifest.md](references/verify-manifest.md) 优先复用 `docs/qa/verify.md`（只读兼容旧版 `docs/qa-reports/acceptance.md` / `docs/qa/acceptance.md`）；已有清单直接零停机开跑，新建/更新 `docs/qa/verify.md` 必须单独提交 `docs(qa-loop): update verify manifest`。
 
