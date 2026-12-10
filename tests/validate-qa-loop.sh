@@ -235,13 +235,12 @@ check_task5_skill_md() {
 
   local count
   count="$(wc -l < "$path" | tr -d ' ')"
-  if [ "$count" -gt 0 ] && [ "$count" -le 150 ]; then
-    pass "$file: line count $count <= 150"
+  if [ "$count" -gt 0 ] && [ "$count" -le 100 ]; then
+    pass "$file: line count $count <= 100"
   else
-    fail "$file: line count $count must be within [1, 150]"
+    fail "$file: line count $count must be within [1, 100]"
   fi
 
-  # YAML frontmatter checks
   local first_line fm_close_line
   first_line="$(head -n 1 "$path")"
   fm_close_line="$(awk 'NR>1 && $0=="---" { print NR; exit }' "$path")"
@@ -282,6 +281,12 @@ check_task5_skill_md() {
     fail "$file: description length $desc_len must be > 0 and < 500"
   fi
 
+  if printf '%s' "$desc_val" | grep -Fq -- "全量回归测试"; then
+    pass "$file: description covers 全量回归测试"
+  else
+    fail "$file: description missing 全量回归测试"
+  fi
+
   local forbidden
   for forbidden in "第0关" "第1关" "Gate 0" "worktree" "3 轮"; do
     if printf '%s' "$desc_val" | grep -Fq -- "$forbidden"; then
@@ -291,25 +296,25 @@ check_task5_skill_md() {
     fi
   done
 
-  # Relative links to every reference, template, and scripts/qa-worktree.sh
+  # Links to all 3 slim references and scripts/qa-worktree.sh; zero legacy templates/gates
   local ref_file base
   for ref_file in "$REPO_ROOT"/skills/qa-loop/references/*.md; do
     base="$(basename "$ref_file")"
     assert_contains "$file" "references/$base" "links references/$base"
   done
-  for ref_file in "$REPO_ROOT"/skills/qa-loop/templates/*.md; do
-    base="$(basename "$ref_file")"
-    assert_contains "$file" "templates/$base" "links templates/$base"
-  done
   assert_contains "$file" "scripts/qa-worktree.sh" "links scripts/qa-worktree.sh"
+  for legacy in "templates/defects.md" "templates/report.md" "defects.md" "report.md" "第 1 关" "第 2 关" "第 3 关" "第 5 关" "回归脚本编写员"; do
+    assert_not_contains "$file" "$legacy" "omits legacy token $legacy"
+  done
 
-  # Portable living-truth reference
-  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable living-truth reference (no hardcoded repo path)"
+  assert_not_contains "$file" "skills/living-truth/SKILL.md" "portable living-truth reference"
   assert_contains "$file" "living-truth" "mentions living-truth by skill name"
 
-  # Core behavioral & architectural contract
-  for role in "主控" "测试员" "修复员" "回归脚本编写员"; do
+  for role in "主控" "黑盒测试员" "修复员"; do
     assert_contains "$file" "$role" "defines isolated role $role"
+  done
+  for phase in "接口回归" "界面与体验回归" "按需真实联调"; do
+    assert_contains "$file" "$phase" "defines phase $phase"
   done
   assert_contains "$file" "browser" "Antigravity browser subagent"
   assert_contains "$file" "BROWSER_HOST_FACTS" "Antigravity BROWSER_HOST_FACTS verification"
@@ -317,27 +322,28 @@ check_task5_skill_md() {
   assert_contains "$file" "codex exec" "Codex clean-context codex exec fallback"
   assert_contains "$file" "未做上下文隔离" "fallback disclosure when isolation unavailable"
 
-  for flag in "--only" "--changed" "--full" "--from" "--live-integration" "--no-fix"; do
+  for flag in "--full" "--changed" "--only" "--live-integration" "--no-fix"; do
     assert_contains "$file" "$flag" "documents CLI parameter $flag"
   done
-  assert_regex "$file" "局部.*全量|全量.*局部" "scope prompt when omitted"
   assert_contains "$file" "git push" "forbids git push"
   assert_contains "$file" "无界面" "headless project skip rule"
   assert_contains "$file" "docs/TRUTH.md" "conditional docs/TRUTH.md synergy"
   assert_contains "$file" "docs(truth):" "living-truth docs(truth): sync rule"
-  assert_contains "$file" "cherry-pick" "abandon-branch docs(truth): cherry-pick rule"
+  assert_contains "$file" "docs(qa-loop):" "verify manifest isolated commit rule"
+  assert_contains "$file" "cherry-pick" "cherry-pick preservation rule"
   assert_regex "$file" "不强绑|独立" "standalone rule when docs/TRUTH.md absent"
   assert_regex "$file" "3 轮|3轮" "3-round circuit breaker"
   assert_contains "$file" "45" "45-minute partial wall-clock budget"
   assert_regex "$file" "2 小时|2小时|2h" "2-hour full wall-clock budget"
-  assert_contains "$file" "needs-decision" "batches needs-decision for report"
+  assert_contains "$file" "needs-decision" "batches needs-decision for summary"
   assert_contains "$file" ".env" "checks effective .env before write tests"
   assert_contains "$file" "localhost" "localhost != local DB warning"
-  assert_contains "$file" "/tmp/qa-loop-" "uses non-repo /tmp/qa-loop- auth state path"
-  assert_contains "$file" ".auth-state.json" "temporary .auth-state.json cleanup"
-  assert_contains "$file" ".gitignore" ".gitignore rule"
-  assert_contains "$file" "screenshots/" "screenshots/ gitignore rule"
-  assert_contains "$file" "api-logs/" "api-logs/ gitignore rule"
+  assert_contains "$file" "/tmp/qa-loop-<run_id>/" "uses /tmp/qa-loop-<run_id>/ evidence dir"
+  assert_contains "$file" "auth-state.json" "temporary auth-state.json cleanup"
+  assert_contains "$file" "0600" "0600 permission on auth-state.json"
+  assert_contains "$file" "finally" "auth-state.json deleted in finally"
+  assert_regex "$file" "仅允许停下来问用户的 3 种情况|3 种情况" "3-only pause conditions"
+  assert_regex "$file" "动作 3B|五级防错" "repeated-defect handoff to living-truth Action 3B"
   assert_contains "README.md" "bash tests/validate-qa-loop.sh" "README documents validate-qa-loop.sh"
 }
 
