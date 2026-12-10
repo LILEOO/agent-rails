@@ -1,6 +1,6 @@
 ---
 name: living-truth
-description: Use when starting work in a repository whose AGENTS.md contains living-truth markers or docs/TRUTH.md exists, when asked to onboard living-truth or set up living documentation / TRUTH.md, when the user corrects direction, vetoes an approach, or rules on a product boundary, when preparing to commit, merge, or delete a branch, or when code contradicts documentation or itself.
+description: Use when starting work in a repository whose AGENTS.md contains living-truth markers or docs/TRUTH.md exists, when asked to onboard living-truth or set up living documentation / TRUTH.md, when the user corrects direction, vetoes an approach, or rules on a product boundary, when the same engineering or code mistake repeats (>=2 times) and needs structural hardening (重复工程错固化硬约束), when preparing to commit, merge, or delete a branch, or when code contradicts documentation or itself.
 ---
 
 # Living Truth（项目当前真相维护）
@@ -11,7 +11,8 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 
 若项目既无 `docs/TRUTH.md`，`AGENTS.md` 也无 `living-truth:begin` 标记，且用户未要求接入：
 - **禁止**自行创建 `docs/TRUTH.md` 或修改 `AGENTS.md`。
-- 仅在用户纠正方向、否决方案或拍板规则时，用一句话提议一次：“要不要给这个项目接入 living-truth，把这个决定记下来？”同一对话被拒后不再提。
+- 仅在用户纠正产品方向、否决方案或拍板规则时，用一句话提议一次：“要不要给这个项目接入 living-truth，把这个决定记下来？”同一对话被拒后不再提。
+- **例外（动作 3B 允许独立触发）**：未接入项目出现重复工程/代码错（≥2 次）或独立运行 `qa-loop` 暴露同类重复缺陷时，允许触发动作 3B 五级防错决策卡片，但仍严禁擅自创建 `docs/TRUTH.md` 或修改 `AGENTS.md`（第 5 层文档兜底仅在用户明确批准目标文件后才写）。
 
 ## 动作 1：接入（初始化 / 重复接入）
 
@@ -36,14 +37,27 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 - **严禁未经用户批准清理第 4 栏代码**（即便看到“待清理”也绝不顺手删代码或改数据）。
 - 发现未记录的“代码与入口/文档矛盾”时，停下来按下方「拍板汇报规范」向用户汇报，拍板后走动作 3。
 
-## 动作 3：当场记录（聊天中拍板）
+## 动作 3：当场记录（3A 产品真相拍板 / 3B 重复工程错五级防错硬化）
 
-- **触发**：用户纠正方向、否决方案、明确定下规则或边界。
-- **不触发**：用户只是讨论未拍板、纯实现细节、一次性操作指令。
+### 3A：产品/业务真相拍板（聊天中拍板）
+- **触发**：用户纠正产品方向、否决方案、明确定下业务规则或边界。**不触发**：讨论未拍板、纯实现细节、一次性操作指令。
 - **执行**：
   1. 立即更新 `docs/TRUTH.md`（第 2/3/5 栏；代码未跟上时同步写入第 4 栏，被推翻的旧拍板标“已被 YYYY-MM-DD 取代”）。
-  2. Git 仓库中**立刻在当前分支单独提交**：运行 `git add <受影响的真相文档> && git commit --only <受影响的真相文档> -m "docs(truth): <一句话决定>"`（默认即 `docs/TRUTH.md`；已拆分时含受影响的 `docs/truth/*.md`），绝不夹带工作区未暂存或已暂存的其他改动、不切分支、不直写主分支。非 Git 仓库只改文件，不执行 git 命令、不报错。
+  2. Git 仓库中**立刻在当前分支单独提交**：运行 `git add <受影响的真相文档> && git commit --only <受影响的真相文档> -m "docs(truth): <一句话决定>"`（默认即 `docs/TRUTH.md`；已拆分时含受影响的 `docs/truth/*.md`），绝不夹带其他改动、不切分支、不直写主分支。非 Git 仓库只改文件不报错。
   3. 回复中用一句话告知已更新 `docs/TRUTH.md`。
+
+### 3B：重复工程错五级防错硬化
+- **触发**：同一类代码/工程错误出现 ≥2 次（用户在对话中明确指出“又犯了/老犯这个错”、近期 git 历史或回归测试反复命中同类根因、或准备往 `AGENTS.md` 追加第 2 条同义文字禁令）。**不触发**：首次偶发失误、纯产品规则变更。
+- **五级防错金字塔（严格从高到低选最高可行层）**：
+  1. **架构消除**（单 Owner / 单一事实源 / 收口内部导入，让错误路径无法调用）
+  2. **类型约束**（类型/Schema/联合类型令非法状态在编译或校验期不可表达）
+  3. **Lint / CI 检查**（静态检查或脚本门禁，报错直接点出正确写法或目标符号）
+  4. **行为级测试**（覆盖该故障路径的自动化测试）
+  5. **文档/规则兜底**（仅前 4 层均不可行时使用，并注明无自动门禁）
+- **执行**：
+  1. 按下方「拍板汇报规范」先输出 **1 张决策卡片**（列明重复出错证据、选定层级、为何更高层不可行、改动文件与代价）；**未经用户批准严禁擅自改动架构、Lint 或 CI**。
+  2. 用户批准后落地约束，并**必须用真实反例证明新约束会报错/拦截失败（先红后绿）**后再提交。
+  3. 提交使用普通工程前缀 `chore(guardrail):` 或 `test(guardrail):`，**绝不混入 `docs(truth):`**，也**不写入 `docs/TRUTH.md`**（除非同时改变产品边界）。
 
 ## 动作 4：收尾同步、分支保护与清理提议
 
@@ -99,3 +113,4 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 | “反正要记决定，顺手改下未接入项目的 AGENTS.md” | 未接入项目禁止擅自建文件或改 `AGENTS.md`，最多提议一次。 |
 | “收尾同步也单独 commit 一个 docs(truth): 吧” | 聊天当场拍板才单独提交；收尾随代码变更同步必须与代码在同一提交。 |
 | “怕替用户做决定 / 怕说错，只列现状让用户自己选” | 只抛代码事实和裸选择题是在把决策成本甩给用户；必须按「拍板汇报规范」给大白话、方案取舍与推荐/倾向，再等用户确认后才能改代码或提交。 |
+| “同类代码错老犯，在 `AGENTS.md` 或 `TRUTH.md` 补一句提醒就行” | 纯文字提醒是最弱防线；第 2 次出现必须按动作 3B 五级防错出决策卡片，优先用架构/类型/Lint/测试焊死并用反例验红。 |

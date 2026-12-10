@@ -533,8 +533,47 @@ check_task5_install_integration() {
   done
 }
 
+check_living_truth_suite() {
+  echo "Checking living-truth suite upgrades..."
+  local skill="skills/living-truth/SKILL.md"
+  local snippet="skills/living-truth/templates/agents-snippet.md"
+  local sc14="tests/scenarios/14-repeated-eng-mistake-guardrail.md"
+
+  assert_file_exists "$skill" || return 0
+  assert_line_count_range "$skill" 80 130
+  assert_regex "$skill" "重复.*硬约束|硬约束.*重复|重复出现" "SKILL.md description covers repeated engineering mistakes"
+  assert_contains "$skill" "3B" "SKILL.md defines Action 3B"
+  assert_contains "$skill" "架构消除" "Action 3B tier 1: 架构消除"
+  assert_contains "$skill" "类型约束" "Action 3B tier 2: 类型约束"
+  assert_contains "$skill" "Lint / CI" "Action 3B tier 3: Lint / CI"
+  assert_contains "$skill" "行为级测试" "Action 3B tier 4: 行为级测试"
+  assert_contains "$skill" "文档/规则兜底" "Action 3B tier 5: 文档/规则兜底"
+  assert_regex "$skill" "决策卡片.*批准|批准.*决策卡片|未经用户批准" "Action 3B requires decision-card approval before modifying repo guardrails"
+  assert_contains "$skill" "反例" "Action 3B requires counterexample red-before-green proof"
+  assert_contains "$skill" "chore(guardrail):" "Action 3B uses chore(guardrail): commit prefix"
+  assert_contains "$skill" "test(guardrail):" "Action 3B uses test(guardrail): commit prefix"
+  assert_regex "$skill" "未接入.*3B|3B.*未接入" "Action 3B allowed in non-onboarded repos with strict boundary"
+
+  assert_file_exists "$snippet" || return 0
+  assert_line_count_range "$snippet" 6 14
+  assert_contains "$snippet" "<!-- living-truth:begin -->" "agents-snippet begin marker"
+  assert_contains "$snippet" "<!-- living-truth:end -->" "agents-snippet end marker"
+  assert_contains "$snippet" "writing-plans" "agents-snippet data-model gate before writing-plans"
+  assert_contains "$snippet" "复现命令" "agents-snippet code-review evidence rule"
+  assert_contains "$snippet" "决策卡片" "agents-snippet question routing decision card"
+  assert_contains "$snippet" "可逆实现细节" "agents-snippet reversible implementation detail rule"
+  assert_contains "$snippet" "五级防错" "agents-snippet repeated-mistake Action 3B hook"
+
+  assert_file_exists "$sc14" || return 0
+  assert_regex "$sc14" "未接入|无.*docs/TRUTH.md" "Scenario 14 covers non-onboarded repo case"
+  assert_contains "$sc14" "五级防错" "Scenario 14 covers 5-level pyramid"
+  assert_contains "$sc14" "反例" "Scenario 14 covers counterexample proof"
+  assert_contains "$sc14" "合格标准" "Scenario 14 includes pass criteria"
+}
+
 main() {
   echo "=== Running qa-loop validation suite ==="
+  check_living_truth_suite
   check_task2_acceptance_checklist
   check_task2_defects_template
   check_task2_report_template
