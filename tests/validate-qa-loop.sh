@@ -393,13 +393,22 @@ check_readme_v2() {
   echo "Checking $file..."
   assert_file_exists "$file" || return 0
   assert_contains "$file" "docs/qa/verify.md" "README documents docs/qa/verify.md"
-  assert_contains "$file" "五级防错" "README documents living-truth 5-level hardening"
-  assert_contains "$file" "全量回归" "README documents qa-loop full regression"
+  assert_regex "$file" "5-level|five-level|五级防错" "README documents living-truth 5-level hardening"
+  assert_regex "$file" "full regression|全量回归" "README documents qa-loop full regression"
   assert_contains "$file" "verify-manifest.md" "README lists verify-manifest.md"
   assert_contains "$file" "blackbox-tester.md" "README lists blackbox-tester.md"
   assert_contains "$file" "fixer-and-regression.md" "README lists fixer-and-regression.md"
+  assert_contains "$file" "README.zh-CN.md" "README links to Chinese README.zh-CN.md"
   assert_not_contains "$file" "报告与缺陷单模板" "README drops removed qa-loop templates/ entry"
   assert_not_contains "$file" "acceptance-checklist.md" "README drops removed acceptance-checklist.md"
+
+  local zh_file="README.zh-CN.md"
+  echo "Checking $zh_file..."
+  assert_file_exists "$zh_file" || return 0
+  assert_contains "$zh_file" "README.md" "Chinese README links back to English README.md"
+  assert_contains "$zh_file" "docs/qa/verify.md" "Chinese README documents docs/qa/verify.md"
+  assert_contains "$zh_file" "五级防错" "Chinese README documents living-truth 5-level hardening"
+  assert_contains "$zh_file" "全量回归" "Chinese README documents qa-loop full regression"
 }
 
 check_task5_install_integration() {

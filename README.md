@@ -1,86 +1,89 @@
-# Agent Skills Suite：`living-truth` + `qa-loop`
+# Agent Skills Suite: `living-truth` + `qa-loop`
 
-面向 **Antigravity** 和 **Codex** 的轻量工程方法论 Skill 套件：用 **`living-truth` 事前定真相 + 事中工程护栏与五级防错**，用 **`qa-loop` 事后全量回归自动修复闭环**。两个 Skill 既可协同联动，也可各自独立使用，与开源 `superpowers` 插件零冲突。
+**English** | [简体中文](README.zh-CN.md)
 
-## 套件总览
+A lightweight engineering-methodology skill suite for **Antigravity** and **Codex**: **`living-truth`** establishes product truth upfront and enforces in-flight engineering guardrails with 5-level hardening, while **`qa-loop`** closes the loop with post-implementation full regression testing and self-healing fixes. The two skills work seamlessly together or independently, with zero conflicts with the open-source `superpowers` plugin.
 
-| Skill | 目录 | 核心职责 | 是否可独立使用 |
+## Suite Overview
+
+| Skill | Directory | Core Responsibility | Standalone |
 |---|---|---|---|
-| **living-truth** | `skills/living-truth/` | 维护精简 5 栏 `docs/TRUTH.md`（产品真相、废弃项、待清理项、拍板记录）；通过 `AGENTS.md` 薄指针双端自动注入数据建模前置、审查实证制与提问分流；并通过动作 3B 对重复工程错执行五级防错硬化。 | 是 |
-| **qa-loop** | `skills/qa-loop/` | 免前戏、零仓库台账污染的全量回归自愈闭环：复用项目 `docs/qa/verify.md` 在隔离 worktree 按「接口回归 → 界面与体验回归 →（按需）真实联调」独立黑盒实证测、修根因补最小回归测试并复测。 | 是 |
+| **living-truth** | `skills/living-truth/` | Maintains a concise 5-section `docs/TRUTH.md` (product truth, deprecated items, pending cleanup, decision log); injects data-model-first gating, evidence-based review, and question routing into both harnesses via a thin pointer in `AGENTS.md`; and enforces 5-level hardening (Action 3B) against repeated engineering mistakes. | Yes |
+| **qa-loop** | `skills/qa-loop/` | A zero-ceremony, zero-repo-ledger-pollution full regression self-healing loop: reuses the project's `docs/qa/verify.md` in an isolated worktree to run independent black-box verification (`API Regression → UI & UX Regression → On-Demand Live Integration`), fix root causes, add minimal regression tests, and re-verify. | Yes |
 
-### 两者如何互补（同时支持单独使用）
+### How They Complement Each Other (While Working Standalone)
 
-- **协同使用**：接入 `living-truth` 的项目，开工前自动读 `docs/TRUTH.md` 并生效 `AGENTS.md` 薄工程护栏；跑 `qa-loop` 全量回归时，自动排除 `docs/TRUTH.md` 第 3 栏 `⛔ 已废弃 / 明确不做`、尊重第 4 栏待清理红线；用户对业务歧义的拍板按 `living-truth` 单独提交 `docs(truth): ...`（弃分支前先 `cherry-pick` 回主分支）；若发现同类重复缺陷（≥2 次），收尾自动引导走 `living-truth` 动作 3B 五级防错硬化。
-- **独立使用**：未接入 `living-truth` 的项目可直接运行 `qa-loop`（绝不擅自创建 `docs/TRUTH.md` 或改 `AGENTS.md`），也可独立触发 `living-truth` 动作 3B 对重复工程错出五级防错决策卡片；只接入 `living-truth` 的项目也无需运行 `qa-loop`。
+- **Used together**: In repos onboarded to `living-truth`, agents automatically read `docs/TRUTH.md` before starting work and apply the thin engineering guardrails in `AGENTS.md`. During a `qa-loop` full regression run, it automatically excludes Section 3 (`⛔ 已废弃 / 明确不做` — Deprecated / Out of Scope) of `docs/TRUTH.md` and respects Section 4 pending-cleanup boundaries. User rulings on business ambiguity are committed separately as `docs(truth): ...` (and `cherry-pick`ed back to the main branch before discarding the worktree). When the same class of defect recurs (≥2 times), wrap-up automatically guides you into `living-truth` Action 3B for 5-level hardening.
+- **Used independently**: Repos not onboarded to `living-truth` can run `qa-loop` directly (it will never silently create `docs/TRUTH.md` or edit `AGENTS.md`), and can also trigger `living-truth` Action 3B standalone to generate a 5-level hardening decision card for repeated engineering mistakes. Repos using `living-truth` have no requirement to run `qa-loop`.
 
-## 一键安装（软链接，改一处双端生效）
+## One-Command Install (Symlinked Across Both Harnesses)
 
-在克隆后的仓库根目录执行：
+From the root of the cloned repository, run:
 
 ```bash
 bash scripts/install.sh
 ```
 
-`scripts/install.sh` 会自动扫描 `skills/*` 下包含 `SKILL.md` 的所有技能，软链接到 `~/.agents/skills/<name>`（Codex）和 `~/.gemini/config/skills/<name>`（Antigravity）：
-- 自动更新已有软链接（`ln -sfn`），不触碰其他无关技能；
-- 若目标路径已存在真实非软链接目录/文件，会报错退出且绝不删除任何内容；
-- 可随时运行自检：
+`scripts/install.sh` scans all skills under `skills/*` containing a `SKILL.md` and symlinks them to `~/.agents/skills/<name>` (Codex) and `~/.gemini/config/skills/<name>` (Antigravity):
+- Updates existing symlinks automatically (`ln -sfn`) without touching unrelated skills;
+- Exits with an error—without deleting anything—if a real non-symlink file or directory already exists at the target path;
+- Run a self-check at any time:
 
 ```bash
 bash scripts/install.sh --check
 ```
 
-## 怎么在项目里使用
+## Usage in Your Projects
 
-### 1. `living-truth`（产品真相 + 工程护栏与五级防错）
+### 1. `living-truth` (Product Truth + Engineering Guardrails & 5-Level Hardening)
 
-在任意新项目或已有项目中，只需触发一次：
+In any new or existing repository, trigger onboarding once:
 
-> 给这个项目接入 living-truth
+> Onboard this project to living-truth (or: 给这个项目接入 living-truth)
 
-- **接入后只多两样东西**：`AGENTS.md` 中的指针片段（`<!-- living-truth:begin -->` … `<!-- living-truth:end -->`，含数据模型前置、审查实证制、提问分流与复错钩子）与固定 5 栏的 `docs/TRUTH.md`。老项目再次接入可原地无缝升级指针。
-- **日常自动同步**：产品边界拍板当场更新 `docs/TRUTH.md` 并独立提交 `docs(truth): ...`；同类代码/工程错第 2 次出现时触发动作 3B，按「架构消除 → 类型约束 → Lint/CI → 行为级测试 → 文档兜底」出决策卡片，批准后落地并用反例验红。
+- **Only two additions to your repo**: a thin pointer block in `AGENTS.md` (`<!-- living-truth:begin -->` … `<!-- living-truth:end -->`, covering data-model-first gating, evidence-based review, question routing, and the repeat-mistake hook) and a fixed 5-section `docs/TRUTH.md`. Re-running onboarding on an existing repo upgrades the pointer in place.
+- **Continuous sync**: Product boundary rulings update `docs/TRUTH.md` immediately in a dedicated `docs(truth): ...` commit. When the same class of code/engineering mistake occurs a second time, Action 3B triggers and presents a decision card following the 5-level pyramid (`Architectural Elimination → Type Constraints → Lint/CI → Behavioral Tests → Docs/Rules Fallback`), landing the approved guardrail with a failing-then-passing counterexample proof.
 
-### 2. `qa-loop`（全量回归自动修复闭环）
+### 2. `qa-loop` (Full Regression & Auto-Fix Loop)
 
-开发完功能后直接用自然语言触发（如“帮我跑一次全量回归测试”或“验收并修复刚改的模块”）：
+After implementing features, trigger it in natural language (e.g., *"Run a full regression test"* or *"Verify and fix the module I just changed"*):
 
-- **零停机复用 & 原工作区零污染**：优先复用项目 `docs/qa/verify.md`（只读兼容旧版 `acceptance.md`），通过 `skills/qa-loop/scripts/qa-worktree.sh` 在 `qa-loop/<run_id>` 隔离 worktree 开跑，严禁 `git push`。
-- **零过程台账污染**：截图与脱敏日志统一存 `/tmp/qa-loop-<run_id>/`，不往目标仓库提交 `defects.md`/`report.md`；每修 1 个真实 Bug 补 1 条先红后绿的最小回归测试；结尾直接在对话输出精简交付摘要与合并/丢弃指令。
+- **Zero-pause reuse & zero workspace pollution**: Reuses `docs/qa/verify.md` first (with read-only fallback for legacy `acceptance.md`), runs in an isolated `qa-loop/<run_id>` worktree via `skills/qa-loop/scripts/qa-worktree.sh`, and strictly forbids `git push`.
+- **Zero process-ledger pollution**: Screenshots and sanitized logs stay in `/tmp/qa-loop-<run_id>/` instead of committing `defects.md` or `report.md` into your repo. Every real bug fix adds one minimal failing-then-passing regression test, and the run finishes with a concise delivery summary plus merge/discard commands right in chat.
 
-## 仓库目录结构
+## Repository Structure
 
 ```text
 .
 ├── README.md
+├── README.zh-CN.md
 ├── scripts/
-│   └── install.sh                         # 统一安装与校验软链接脚本
+│   └── install.sh                         # Unified symlink installer and verifier
 ├── skills/
-│   ├── living-truth/                      # 产品真相 + 工程护栏与五级防错 skill
+│   ├── living-truth/                      # Product truth + guardrails & 5-level hardening skill
 │   │   ├── SKILL.md
 │   │   └── templates/
-│   └── qa-loop/                           # 全量回归自动修复闭环 skill
-│       ├── SKILL.md                       # 精简主控编排（≤100 行）
-│       ├── scripts/qa-worktree.sh         # 隔离 worktree 快照与清理脚本
+│   └── qa-loop/                           # Full regression & auto-fix loop skill
+│       ├── SKILL.md                       # Slim orchestrator (≤100 lines)
+│       ├── scripts/qa-worktree.sh         # Isolated worktree snapshot & cleanup script
 │       └── references/
-│           ├── verify-manifest.md         # docs/qa/verify.md 复用与独立提交规则
-│           ├── blackbox-tester.md         # 接口 + 界面/视觉黑盒探测与实证铁律
-│           └── fixer-and-regression.md    # 隔离修复、最小回归测试与按需真实联调
-├── docs/superpowers/                      # 套件设计与实施计划归档
-└── tests/                                 # 脚本单测、结构校验与压力测试场景
+│           ├── verify-manifest.md         # docs/qa/verify.md reuse & isolated commit rules
+│           ├── blackbox-tester.md         # API + UI/visual black-box probing & evidence rules
+│           └── fixer-and-regression.md    # Isolated fixes, minimal regression tests & live integration
+├── docs/superpowers/                      # Suite design & implementation plan archive
+└── tests/                                 # Script unit tests, structural validation & pressure scenarios
 ```
 
-## 运行测试
+## Running Tests
 
 ```bash
-# 运行套件安装脚本、worktree 快照脚本与 living-truth 夹具单测
+# Run unit tests for install script, worktree snapshot script, and living-truth fixtures
 bash tests/qa-loop-scripts.test.sh
 
-# 运行 living-truth 与 qa-loop 文档、安全红线与双端软链结构校验
+# Run structural, safety-rule, and dual-harness symlink validation for living-truth and qa-loop
 bash tests/validate-qa-loop.sh
 
-# 单独生成 living-truth 压力测试假项目（测完清理 /tmp/living-truth-fixtures）
+# Generate a standalone living-truth pressure-test fixture (clean up /tmp/living-truth-fixtures afterward)
 bash tests/make-fixture.sh 01 S
 rm -rf /tmp/living-truth-fixtures
 ```
