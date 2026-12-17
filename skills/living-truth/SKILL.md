@@ -1,6 +1,6 @@
 ---
 name: living-truth
-description: Use when starting work in a repository whose AGENTS.md contains living-truth markers or docs/TRUTH.md exists, when asked to onboard living-truth or set up living documentation / TRUTH.md, when the user corrects direction, vetoes an approach, or rules on a product boundary, when the same engineering or code mistake repeats (>=2 times) and needs structural hardening (重复工程错固化硬约束), when preparing to commit, merge, or delete a branch, or when code contradicts documentation or itself.
+description: Use when starting work in a repository whose AGENTS.md contains living-truth markers or docs/TRUTH.md exists, when asked to onboard living-truth or set up living documentation / TRUTH.md, when the user corrects direction, vetoes an approach, or rules on a product boundary, when the same engineering or code mistake repeats (>=2 times) and needs structural hardening (重复工程错固化硬约束), when domain terms conflict or drift, when preparing to commit, merge, or delete a branch, or when code contradicts documentation or itself.
 ---
 
 # Living Truth（项目当前真相维护）
@@ -22,7 +22,7 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 2. **新项目（无实质代码）**：按本 Skill 目录下的 [templates/TRUTH.md](templates/TRUTH.md) 创建 `docs/TRUTH.md`，填入已知定位，其余留空（Git 仓库中写完与 `AGENTS.md` 一并提交；非 Git 则只写文件）。
 3. **已有项目（有实质代码）**：
    - 判断依据优先级：**用户当面说的 > 近期聊天决定 > 用户可见入口（页面、CLI 帮助）> 后端与数据层代码 > 旧文档**。
-   - 起草 `docs/TRUTH.md`：第 1、2 栏只写核心主干（≤ 150 行），**不写文件树、不写代码常识**。
+   - 起草 `docs/TRUTH.md`：第 1、2 栏只写核心主干（≤ 150 行），**不写文件树、不写代码常识**；若存在易混业务术语，一并填入第 1 栏「核心术语与避用词」（严禁另建 `GLOSSARY.md` 或 `docs/adr/`）。
    - **严禁把可疑遗留写成现行规则**。单独列出「可疑遗留 / 冲突清单」（前端无入口但后端仍在的逻辑、旧文档与代码矛盾处、测试数据异常项），按下方「拍板汇报规范」输出并交由用户拍板。
    - **推荐不等于代拍板，用户未确认前禁止 `git commit`**；用户拍板后再补第 3、4、5 栏并提交。旧文档原地不动。
 4. **写入 `AGENTS.md` 指针**：
@@ -36,13 +36,18 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 - 任务撞上第 3 栏废弃项或第 4 栏不可信代码时：**停下来按 `docs/TRUTH.md` 处理；需用户拍板时按下方「拍板汇报规范」汇报**，绝不顺着旧代码补废弃功能的接口。若撞上的第 4 栏条目状态为空，同步按动作 4 第 3 步将其状态改为 `已提议`，并以独立决策卡片提出清理方案（不附带成一句话）。
 - **严禁未经用户批准清理第 4 栏代码**（即便看到“待清理”也绝不顺手删代码或改数据）。
 - 发现未记录的“代码与入口/文档矛盾”时，停下来按下方「拍板汇报规范」向用户汇报，拍板后走动作 3。
+- 发现同一业务概念在代码、文档或对话中混用多个称呼时，当场点出冲突并建议统一口径，确认后写入第 1 栏「核心术语与避用词」。
 
 ## 动作 3：当场记录（3A 产品真相拍板 / 3B 重复工程错五级防错硬化）
 
 ### 3A：产品/业务真相拍板（聊天中拍板）
-- **触发**：用户纠正产品方向、否决方案、明确定下业务规则或边界。**不触发**：讨论未拍板、纯实现细节、一次性操作指令。
+- **触发**：用户纠正产品方向、否决方案、统一易混业务术语、明确定下业务规则或边界。**不触发**：讨论未拍板、纯实现细节、一次性操作指令。
 - **执行**：
-  1. 立即更新 `docs/TRUTH.md`（第 2/3/5 栏；代码未跟上时同步写入第 4 栏，被推翻的旧拍板标“已被 YYYY-MM-DD 取代”）。
+  1. 立即更新 `docs/TRUTH.md`（严禁另建 `GLOSSARY.md` 或 `docs/adr/` 分散真相）：
+     - **术语口径**：仅本项目专有业务术语写入第 1 栏「核心术语与避用词」（1–2 句定义 + `避用：...`，不收通用技术词；别名不再重复抄进第 3/5 栏，旧称代码或字段未跟上时记入第 4 栏）。
+     - **规则 / 废弃 / 偏差**：同步覆盖更新第 2、3 栏；代码未跟上时写入第 4 栏。
+     - **第 5 栏（拍板记录）三门槛**：**同时满足**① 逆转成本高、② 脱离上下文会让后来者困惑、③ 存在真实权衡与被否决替代方案，才新增一行；否则只改第 1/2 栏，**不进第 5 栏**。
+     - **旧拍板被彻底推翻**：把旧方案写入新行的「否决了什么」，并**直接删除**被取代的旧行（历史由 Git 留痕，不再保留“已被取代”死行）。
   2. Git 仓库中**立刻在当前分支单独提交**：运行 `git add <受影响的真相文档> && git commit --only <受影响的真相文档> -m "docs(truth): <一句话决定>"`（默认即 `docs/TRUTH.md`；已拆分时含受影响的 `docs/truth/*.md`），绝不夹带其他改动、不切分支、不直写主分支。非 Git 仓库只改文件不报错。
   3. 回复中用一句话告知已更新 `docs/TRUTH.md`。
 
@@ -72,6 +77,11 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 ## 拍板汇报规范（决策卡片 + 难点深聊）
 
 凡动作 1（老项目接入清单）、动作 2（需用户拍板的废弃命中或未记录冲突）、动作 3B（重复工程错五级防错硬化）、动作 4（第 4 栏清理提议）需要用户拍板时，按以下契约输出：
+
+### 0. 出卡前置过滤（事实与依赖树）
+- **事实先查、只问决策**：仓库或本地可验证的事实（如接口是否还有调用、配置默认值、测试现状）由 Agent 自行查证（必要时派只读子代理），直接作为证据写入卡片，**绝不拿可查证的事实去问用户**。
+- **只推前沿、后置依赖**：本轮仅放前置条件已确定、彼此独立的根节点拍板项；强依赖某上游拍板结果才成立的下游问题一律后置到下一轮（开篇一句话说明后置原因即可）。
+- **推荐一步拍板**：推荐方案须具体到用户回复“全按推荐”即可直接落盘，不把待定填空留给用户。
 
 ### 1. 分组规则（按条数与风险判定）
 - **仅 1 条**拍板项：直接输出单张决策卡片，**不输出**分组标题。
@@ -114,3 +124,6 @@ description: Use when starting work in a repository whose AGENTS.md contains liv
 | “收尾同步也单独 commit 一个 docs(truth): 吧” | 聊天当场拍板才单独提交；收尾随代码变更同步必须与代码在同一提交。 |
 | “怕替用户做决定 / 怕说错，只列现状让用户自己选” | 只抛代码事实和裸选择题是在把决策成本甩给用户；必须按「拍板汇报规范」给大白话、方案取舍与推荐/倾向，再等用户确认后才能改代码或提交。 |
 | “同类代码错老犯，在 `AGENTS.md` 或 `TRUTH.md` 补一句提醒就行” | 纯文字提醒是最弱防线；第 2 次出现必须按动作 3B 五级防错出决策卡片，优先用架构/类型/Lint/测试焊死并用反例验红。 |
+| “把所有规则改动都记进第 5 栏，或留着旧拍板标‘已被取代’方便溯源” | 第 5 栏只收同时过三门槛的高价值权衡；被彻底推翻的旧行直接删除、旧方案并入新行「否决了什么」，历史由 Git 留痕。 |
+| “业务术语一多，另建个 `GLOSSARY.md` 或 `docs/adr/` 更规范” | 严禁拆分出多套真相文件；专有业务术语放第 1 栏「核心术语与避用词」，仅超 300 行时按动作 4 拆 `docs/truth/<模块>.md`。 |
+| “用户赶时间，把还没查的代码事实和下游 TODO 一次全列给用户省事” | 可查证事实必须 Agent 先查完再开口；强依赖上游拍板的下游问题必须后置，否则是在把认知负担转嫁给用户。 |
